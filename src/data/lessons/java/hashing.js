@@ -6,6 +6,38 @@ export default {
   related: ["hash", "key", "concurrent"],
   drills: [
     {
+      id: "tree-ties",
+      section: "HashMap internals",
+      title:
+        "Does a tree bin guarantee logarithmic lookup for every possible custom key?",
+      answer:
+        "No. Equal hashes with no useful key comparison can require searching multiple branches. Equality costs matter too.",
+      followUp: "What would you change?",
+      reply:
+        "Choose stable keys with a well-distributed hash and test representative inputs including collisions.",
+      scenario: true,
+    },
+    {
+      id: "resize-bit",
+      section: "HashMap internals",
+      title: "During doubling, why can a bucket split into two positions?",
+      answer:
+        "Doubling a power-of-two table exposes one more index bit. An entry stays at index i or moves to i plus the old capacity depending on that bit.",
+      followUp: "Does ordinary resize call each key’s hashCode again?",
+      reply:
+        "OpenJDK keeps the spread hash with each entry and uses it during redistribution.",
+    },
+    {
+      id: "hash-spread",
+      section: "HashMap internals",
+      title: "How does OpenJDK 17 turn a hash into a bucket index?",
+      answer:
+        "For non-null keys it mixes high bits into low ones with h XOR (h unsigned-shifted right by 16). For power-of-two capacity n it applies bitwise AND with n minus one.",
+      followUp: "Where does null go?",
+      reply:
+        "Its spread hash is zero, selecting bucket zero. Other keys may share that bucket.",
+    },
+    {
       id: "hashing-1",
       section: "HashMap internals",
       title: "How does HashSet use hashing?",
@@ -121,5 +153,36 @@ Size can still be one while lookup fails. The list’s contents changed its hash
 
 ## Choose the boundary
 
-Use an immutable ID key and keep mutable metadata in the value. If several threads update a shared map, use appropriate concurrent operations. A concurrent map does not automatically make a mutable list inside it safe. And a map inside one JVM cannot enforce uniqueness across two servers. For a permanent book ID, keep the unique rule in the database too.`,
+Use an immutable ID key and keep mutable metadata in the value. If several threads update a shared map, use appropriate concurrent operations. A concurrent map does not automatically make a mutable list inside it safe. And a map inside one JVM cannot enforce uniqueness across two servers. For a permanent book ID, keep the unique rule in the database too.
+
+## Watch two keys share a bucket
+
+Reduce the program to two keys and one replacement. Keep their hashes identical on purpose. Watch the size after each put.
+
+~~~java
+import java.util.*;
+
+public class Collision {
+    record Key(int id) {
+        @Override public int hashCode() { return 3; }
+    }
+
+    public static void main(String[] args) throws Exception {
+        var books = new HashMap<Key, String>();
+        books.put(new Key(7), "Java");
+        books.put(new Key(8), "SQL");
+        System.out.println(books.put(new Key(7), "Java 17"));
+        System.out.println(books.size());
+        System.out.println(books.get(new Key(8)));
+    }
+}
+~~~
+
+~~~output
+Java
+2
+SQL
+~~~
+
+Both keys reach the same bucket. The generated record equality still checks id, so replacing 7 leaves 8 intact. For a real key remove the constant hash override. To avoid a normal size-triggered resize for 100 expected mappings at load 0.75, request at least ceil(100 / 0.75) slots. OpenJDK rounds the table size to a power of two. Over-reserving can make iteration expensive.`,
 };

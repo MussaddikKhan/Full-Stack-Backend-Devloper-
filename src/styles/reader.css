@@ -723,3 +723,365 @@ article .review {
   margin: 22px 0;
   color: var(--blue);
 }
+.road-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 8px;
+  margin: 0 3px 12px;
+  color: #646973;
+}
+.road-search input {
+  font-size: 14px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  height: auto;
+  width: 100%;
+  outline: none;
+}
+.road-search:focus-within {
+  outline: 2px solid var(--blue);
+}
+.roadmap .branch .children {
+  border-left: 1px solid #dadeda;
+  margin-left: 12px;
+  padding-left: 4px;
+}
+.reader .branch > button,
+.reader .drawer .branch > button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 10px 4px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.32;
+  font-weight: 650;
+  color: #41434b;
+}
+.branch > button svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.15s;
+}
+.branch > button[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.branch > button small {
+  margin-left: auto;
+  color: #737780;
+  font-weight: 500;
+}
+.reader .branch > button[data-active="true"] {
+  color: var(--blue);
+}
+.roadmap a {
+  padding: 8px 4px;
+  gap: 5px;
+  font-size: 13.5px;
+}
+.roadmap a span {
+  font-size: 11px;
+}
+.crumb svg:not(:first-child) {
+  width: 14px;
+  color: #888d98;
+}
+.roadmap .branch > button:hover,
+.reader .roadmap a:hover {
+  color: var(--blue);
+}
+.reader:has(.roadmap) .side-bottom {
+  padding: 5px 0;
+}
+.reader:has(.roadmap) .side-bottom a {
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.reader:has(.roadmap) .course-count {
+  margin: 13px 7px;
+}
+.reader:has(.roadmap) .syllabus {
+  padding: 20px 12px 0;
+}
+.solved article {
+  padding: 25px 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 90px;
+}
+.solved article > h3 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  line-height: 1.3;
+  margin: 10px 0 0;
+}
+.solved .row {
+  color: #5b6476;
+  gap: 8px;
+}
+.solved small {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 650;
+}
+.solved .row button {
+  font-size: 13px;
+  gap: 5px;
+}
+.solved .row svg {
+  width: 16px;
+}
+.solved .row button[aria-pressed="true"] {
+  color: var(--blue);
+}
+.solved .row button[aria-pressed="true"]:last-child svg {
+  fill: currentColor;
+}
+.solved .follow {
+  border-radius: 0 10px 10px 0;
+  border-left: 3px solid #809de9;
+  background: #f4f6fc;
+}
+.solved .follow .tag {
+  color: #3a5cb9;
+  font-size: 11px;
+}
+.solved .follow h3 {
+  font-size: 17px;
+  margin: 8px 0 0;
+}
+.solved .follow p {
+  margin: 5px 0 0;
+  font-size: 16px;
+}
+.sample .row a {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-left: auto;
+  margin-right: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  color: white;
+}
+.sample .row span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.sample .run-line {
+  font: 13px/1.7 DM;
+  color: #bdcada;
+  border-top: 1px solid #394251;
+  padding: 10px 18px;
+}
+.run-line strong {
+  font: 14px monospace;
+  color: #d5e8ff;
+}
+.output {
+  background: #f0f6f3;
+  border: 1px solid #d6e4dc;
+}
+.output .row {
+  background: #e5efe9;
+}
+.reader .output .row,
+.reader .output button,
+.reader .output pre {
+  color: #26523f;
+}
+.slots {
+  margin: 23px 0;
+  border: 1px solid #dce2ec;
+  border-radius: 14px;
+  padding: 18px;
+  background: #fafbff;
+  font-size: 14px;
+  color: #38455b;
+}
+.reader .slots button {
+  border: 1px solid #c9d6fa;
+  border-radius: 7px;
+  background: white;
+  color: var(--blue);
+  padding: 8px;
+}
+.reader .slots button:disabled {
+  opacity: 0.45;
+}
+.reader .slots code {
+  background: none;
+  color: #234292;
+  text-align: center;
+  font-size: 14px;
+}
+.cells {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+  text-align: center;
+}
+.cells > div {
+  flex: 1;
+}
+.cells b {
+  display: block;
+  background: #e2ebff;
+  border: 1px solid #bdccfc;
+  color: #244ecb;
+  font-size: 19px;
+  padding: 13px 0;
+  border-radius: 9px;
+  margin-top: 6px;
+}
+.cells .free b {
+  background: white;
+  border: 1px dashed #a9b6ce;
+  color: #73839e;
+  font-weight: 400;
+}
+.slots figcaption {
+  line-height: 1.6;
+  margin-top: 9px;
+  min-height: 3.2em;
+}
+@media (max-width: 900px) {
+  .solved article {
+    scroll-margin-top: 115px;
+  }
+  .reader .open-syllabus {
+    position: sticky;
+    top: 105px;
+    z-index: 3;
+    background: #fffefb;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 10px 0;
+    margin-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .solved article,
+  .lesson-part {
+    scroll-margin-top: 154px;
+  }
+}
+@media (max-width: 560px) {
+  .sample .row {
+    padding: 10px;
+    letter-spacing: 0;
+  }
+  .sample .row a {
+    margin-right: 8px;
+  }
+  .sample pre {
+    font-size: 13px;
+    padding: 13px;
+  }
+  .slots {
+    padding: 12px;
+  }
+  .reader .slots code {
+    font-size: 12px;
+  }
+}
+.program {
+  scroll-margin-top: 92px;
+}
+.solved .answer {
+  padding: 0;
+  background: transparent;
+}
+.roadmap > .branch > button {
+  position: sticky;
+  top: 0;
+  background: #f8f8f5 !important;
+  z-index: 1;
+}
+.reader .roadmap button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.reader .side-bottom a[download] {
+  color: var(--blue);
+}
+@media (max-width: 900px) {
+  .program {
+    scroll-margin-top: 156px;
+  }
+}
+@media (max-width: 460px) {
+  .reader .jump-code svg,
+  .reader .byline > span svg {
+    display: none;
+  }
+  .reader .byline button {
+    gap: 3px;
+  }
+  .reader .byline {
+    gap: 8px;
+  }
+  .sample .row span {
+    font-size: 11px;
+    text-transform: none;
+  }
+}
+.trace-lab {
+  margin: 22px 0;
+  background: #fafbff;
+  border: 1px solid #d4ddec;
+  border-radius: 13px;
+  padding: 18px;
+  color: #394660;
+  font-size: 14px;
+}
+.trace-lab .row {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.trace-lab label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trace-lab select {
+  background: white;
+  border: 1px solid #d6dce6;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: 14px monospace;
+  color: inherit;
+}
+.trace-lab input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.trace-lab pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reader .trace-lab button {
+  color: var(--blue);
+  font-size: 14px;
+  gap: 5px;
+}
+.trace-lab button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.reader .trace-lab p {
+  font-size: 16px;
+  min-height: 3.5em;
+}
+@media (max-width: 900px) {
+  .reader .open-syllabus:not(.button, .item, .primary, .option, dialog button) {
+    background: #fffefb;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

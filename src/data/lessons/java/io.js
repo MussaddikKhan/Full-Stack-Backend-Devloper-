@@ -6,6 +6,26 @@ export default {
   related: ["import"],
   drills: [
     {
+      id: "io-parser",
+      section: "Files & batch imports",
+      title: "When would you choose SAX over DOM?",
+      answer:
+        "For a large sequential XML import, SAX emits events without retaining a full document tree. DOM simplifies repeated navigation through a small tree.",
+      followUp: "What work does SAX require?",
+      reply:
+        "Maintain the current record state explicitly and handle text delivered in several events.",
+    },
+    {
+      id: "io-properties",
+      section: "Files & batch imports",
+      title: "How do I load Unicode configuration from a properties file?",
+      answer:
+        "Use Properties.load with a Reader opened for the agreed charset. The InputStream overload follows ISO-8859-1 conventions.",
+      followUp: "What if a required value is absent?",
+      reply:
+        "Fail startup with a clear message. Only supply defaults for optional values.",
+    },
+    {
       id: "io-1",
       section: "Files & batch imports",
       title: "How does a BufferedReader reduce overhead?",
@@ -87,5 +107,34 @@ CSV can contain a quoted comma or even a newline. A naive split on commas or phy
 
 > Chhoti file pe run hona sirf happy path hai. Import ke beech mein process band karke dekho. Restart ke baad kitne records bache aur kitne duplicate hue?
 
-Test the last partial batch with 501 records. The most common hidden bug is flushing every full group while forgetting the final single row.`,
+Test the last partial batch with 501 records. The most common hidden bug is flushing every full group while forgetting the final single row.
+
+## Run the import on a temporary file
+
+Create a known input so the example works without downloading a second file. Close the stream before deleting the temporary file.
+
+~~~java
+import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
+
+public class TitleImport {
+    public static void main(String[] args) throws Exception {
+        Path file = Files.createTempFile("books", ".txt");
+        try {
+            Files.writeString(file, "Java\\n\\nSQL\\n", StandardCharsets.UTF_8);
+            try (var lines = Files.lines(file, StandardCharsets.UTF_8)) {
+                System.out.println(lines.filter(s -> !s.isBlank()).count());
+            }
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+}
+~~~
+
+~~~output
+2
+~~~
+
+The empty middle line fails the predicate. Change it to three spaces and compare isEmpty with isBlank. If opening the path fails, check the exception type, the absolute path and the process working directory before changing the parser.`,
 };

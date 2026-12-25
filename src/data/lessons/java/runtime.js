@@ -6,6 +6,36 @@ export default {
   related: ["jvm"],
   drills: [
     {
+      id: "java-purity",
+      section: "How Java runs",
+      title: "Is everything in Java an object?",
+      answer:
+        "No. Primitive values such as int are distinct from objects. Arrays are objects even when they contain primitive elements.",
+      followUp: "Why are wrappers useful?",
+      reply:
+        "They let primitive-like values participate in reference-based APIs such as generic collections.",
+    },
+    {
+      id: "java-system",
+      section: "How Java runs",
+      title: "What exactly happens in System.out.println(7)?",
+      answer:
+        "System is a class in java.lang. Its static field out refers to a PrintStream. The compiler chooses that stream’s println(int) overload for 7.",
+      followUp: "Can the output destination change?",
+      reply:
+        "Yes. A process can redirect standard output and Java also provides System.setOut.",
+    },
+    {
+      id: "java-launcher",
+      section: "How Java runs",
+      title: "Does public void static main compile on Java 17?",
+      answer:
+        "No. Modifiers such as public and static are written before the return type. The conventional signature is public static void main(String[] args).",
+      followUp: "Can it also be final?",
+      reply:
+        "Yes. Final does not prevent the Java 17 launcher from calling this static method.",
+    },
+    {
       id: "runtime-1",
       section: "How Java runs",
       title:
@@ -83,6 +113,10 @@ public class Wallet {
         System.out.println(balance - spend);
     }
 }
+~~~
+
+~~~output
+380
 ~~~
 
 A class groups code under a name. In this Java 17 program, \`main\` is the starting method. \`public\` makes it accessible to the launcher, \`static\` lets the launcher call it without building a Wallet object, and \`void\` means the method returns no value. The \`String[]\` receives command-line arguments.

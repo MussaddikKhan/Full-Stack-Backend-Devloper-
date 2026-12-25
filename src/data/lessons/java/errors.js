@@ -89,5 +89,40 @@ Catching Exception and returning an empty list makes an outage look like a valid
 
 > Catch likhne se problem solve nahi hoti. Pucho ki is jagah par main kya meaningful action le sakta hoon.
 
-Try changing the method to return “missing” for every IOException. Now disconnect the storage volume. How would the caller distinguish one missing file from a system-wide outage? That is the cost of losing the original signal.`,
+Try changing the method to return “missing” for every IOException. Now disconnect the storage volume. How would the caller distinguish one missing file from a system-wide outage? That is the cost of losing the original signal.
+
+## Run a checked failure without touching disk
+
+Read two inputs using the same method. A checked exception forces the caller to decide where to handle an empty file.
+
+~~~java
+import java.io.*;
+
+public class ReadHeader {
+    static String header(String data) throws IOException {
+        try (var reader = new BufferedReader(new StringReader(data))) {
+            String first = reader.readLine();
+            if (first == null) throw new EOFException("Missing header");
+            return first;
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        for (String input : new String[]{"title\\nJava", ""}) {
+            try {
+                System.out.println(header(input));
+            } catch (EOFException ex) {
+                System.out.println(ex.getMessage());
+            }
+        }
+    }
+}
+~~~
+
+~~~output
+title
+Missing header
+~~~
+
+The empty input throws EOFException. The resource closes before the caller catches it. Replace the empty string with a single newline. Now readLine returns an empty string. Decide whether a blank header also violates your requirements.`,
 };

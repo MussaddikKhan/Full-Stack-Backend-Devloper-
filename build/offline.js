@@ -2,11 +2,12 @@
 import { build } from "vite";
 import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
 import react from "@vitejs/plugin-react";
+import coreJava from "./coreJava.js";
 import libraryLab from "./libraryLab.js";
 
 const result = await build({
   configFile: false,
-  plugins: [react(), libraryLab()],
+  plugins: [react(), libraryLab(), coreJava()],
   base: "./",
   build: {
     write: false,
@@ -32,6 +33,10 @@ const licenses = ["icons", "dm-sans", "source-serif-4"]
   .map((n) => readFileSync("public/assets/" + n + ".txt", "utf8"))
   .join("\n");
 js = js
+  .replaceAll(
+    "./core-java.zip",
+    encoded("application/zip", asset("core-java.zip")),
+  )
   .replaceAll("./mark.svg", icon)
   .replaceAll("./assets/desk.svg", local("image/svg+xml", "assets/desk.svg"))
   .replaceAll(

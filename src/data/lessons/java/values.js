@@ -117,5 +117,38 @@ Both variables initially refer to the same array. Editing its first slot through
 
 For several charges use \`for (long charge : charges)\` to visit each element in order. If you reassign the balance on every iteration, a failure halfway leaves earlier changes in your local calculation. Decide whether a batch must succeed together before publishing any new balance.
 
-**Try it.** Start at 500 with charges 100, 250, 200. The temporary values are 400 and 150, then the last charge fails. If the whole batch must succeed, compute in a local variable and publish only after the loop succeeds. Later, a database transaction will extend this idea to multiple writes.`,
+**Try it.** Start at 500 with charges 100, 250, 200. The temporary values are 400 and 150, then the last charge fails. If the whole batch must succeed, compute in a local variable and publish only after the loop succeeds. Later, a database transaction will extend this idea to multiple writes.
+
+## Debug the exact-balance boundary
+
+Set a breakpoint inside the loop. Step into remaining for each charge and watch which branch returns a number. In a debugger, Step Over runs the current call while Step Into shows its body.
+
+~~~java
+public class Charges {
+    static long remaining(long balance, long charge) {
+        if (charge <= 0 || charge > balance)
+            throw new IllegalArgumentException("Invalid charge");
+        return balance - charge;
+    }
+
+    public static void main(String[] args) throws Exception {
+        for (long charge : new long[]{0, 499, 500, 501}) {
+            try {
+                System.out.println(remaining(500, charge));
+            } catch (IllegalArgumentException ex) {
+                System.out.println(ex.getMessage());
+            }
+        }
+    }
+}
+~~~
+
+~~~output
+Invalid charge
+1
+0
+Invalid charge
+~~~
+
+Change \`charge > balance\` to \`charge >= balance\`. Only the third result changes. A test for one below, exactly on, and one above the boundary catches mistakes that a normal purchase can miss.`,
 };

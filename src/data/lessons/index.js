@@ -1,21 +1,4 @@
-import java_runtime from "./java/runtime.js";
-import java_values from "./java/values.js";
-import java_objects from "./java/objects.js";
-import java_polymorphism from "./java/polymorphism.js";
-import java_strings from "./java/strings.js";
-import java_collections from "./java/collections.js";
-import java_hashing from "./java/hashing.js";
-import java_generics from "./java/generics.js";
-import java_errors from "./java/errors.js";
-import java_lambdas from "./java/lambdas.js";
-import java_streams from "./java/streams.js";
-import java_memory from "./java/memory.js";
-import java_threads from "./java/threads.js";
-import java_races from "./java/races.js";
-import java_locks from "./java/locks.js";
-import java_async from "./java/async.js";
-import java_io from "./java/io.js";
-import java_modern from "./java/modern.js";
+import { javaRoadmap } from "./java/roadmap.js";
 import spring_container from "./spring/container.js";
 import spring_http from "./spring/http.js";
 import spring_security from "./spring/security.js";
@@ -38,24 +21,7 @@ import ai_chat from "./ai/chat.js";
 import ai_retrieval from "./ai/retrieval.js";
 import ai_tools from "./ai/tools.js";
 export const lessons = [
-  java_runtime,
-  java_values,
-  java_objects,
-  java_polymorphism,
-  java_strings,
-  java_collections,
-  java_hashing,
-  java_generics,
-  java_errors,
-  java_lambdas,
-  java_streams,
-  java_memory,
-  java_threads,
-  java_races,
-  java_locks,
-  java_async,
-  java_io,
-  java_modern,
+  ...javaRoadmap,
   spring_container,
   spring_http,
   spring_security,

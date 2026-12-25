@@ -6,6 +6,26 @@ export default {
   related: ["encapsulation", "access", "initialization", "final", "static"],
   drills: [
     {
+      id: "object-methods",
+      section: "Classes & objects",
+      title: "What methods does a normal class inherit from Object?",
+      answer:
+        "Examples include equals, hashCode, toString, getClass, wait, notify and notifyAll. Some operations such as clone have protected access.",
+      followUp: "What should I avoid in toString?",
+      reply:
+        "Secrets, entire object graphs and private customer information. Use bounded diagnostic fields.",
+    },
+    {
+      id: "instance-state",
+      section: "Classes & objects",
+      title: "How do I access instance state from a static method?",
+      answer:
+        "Pass an instance to the method or create one. Static code has no implicit this reference.",
+      followUp: "Why avoid creating an account to read an existing balance?",
+      reply:
+        "A new object has its own state. Use the account you intend to read.",
+    },
+    {
       id: "objects-1",
       section: "Classes & objects",
       title: "Why does the compiler sometimes supply an empty constructor?",
@@ -107,5 +127,42 @@ An **invariant** is a rule that must remain true after every successful operatio
 
 The class is final, which prevents subclassing. The object still changes when debited. It has no storage across restarts and no protection against two simultaneous calls. This is a useful model for one thread, not a complete payment system.
 
-**Exercise.** Add a credit method. Reject negative and zero amounts. Use a checked addition and verify that an overflow leaves the old balance unchanged. Then explain why you would restrict who can call credit even when the amount is valid.`,
+**Exercise.** Add a credit method. Reject negative and zero amounts. Use a checked addition and verify that an overflow leaves the old balance unchanged. Then explain why you would restrict who can call credit even when the amount is valid.
+
+## Debug two accounts that move together
+
+Use the debugger’s Variables panel to compare the object identities of owner, alias and other. A matching starting balance alone tells you nothing about identity.
+
+~~~java
+public class Accounts {
+    static final class Account {
+        private long balance;
+        Account(long opening) {
+            if (opening < 0) throw new IllegalArgumentException();
+            balance = opening;
+        }
+        void debit(long amount) {
+            if (amount <= 0 || amount > balance)
+                throw new IllegalArgumentException();
+            balance -= amount;
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Account owner = new Account(500);
+        Account alias = owner;
+        Account other = new Account(500);
+        alias.debit(200);
+        System.out.println(owner.balance);
+        System.out.println(other.balance);
+    }
+}
+~~~
+
+~~~output
+300
+500
+~~~
+
+The enclosing class can see a nested class’s private fields. Add static to the balance field and run again. Both lines now report 300. Separate accounts must own independent balances, so restore the instance field.`,
 };

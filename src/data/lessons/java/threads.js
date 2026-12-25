@@ -6,6 +6,36 @@ export default {
   related: ["executor", "threadlocal"],
   drills: [
     {
+      id: "unsafe-stop",
+      section: "Threads from zero",
+      title: "Why avoid Thread.stop and suspend?",
+      answer:
+        "Abrupt termination can expose half-updated state. Suspending a lock owner can prevent waiters from progressing. These obsolete operations are unsupported on modern runtimes.",
+      followUp: "How should a worker stop?",
+      reply:
+        "Use interruption or a shared stop signal and release resources during normal unwinding.",
+    },
+    {
+      id: "interrupt-status",
+      section: "Threads from zero",
+      title: "How do interrupted and isInterrupted differ?",
+      answer:
+        "Thread.interrupted checks and clears the current thread’s flag. isInterrupted observes the target thread’s status without clearing it.",
+      followUp: "Why restore the flag after catching InterruptedException?",
+      reply:
+        "Many interruptible methods clear it when throwing. Restoring the flag lets higher-level code notice cancellation if you cannot propagate the exception.",
+    },
+    {
+      id: "thread-priority",
+      section: "Threads from zero",
+      title: "Does MAX_PRIORITY guarantee a platform thread runs first?",
+      answer:
+        "No. Platform priorities range from 1 to 10 with normal priority 5. Scheduling depends on the JVM and operating system.",
+      followUp: "Can I set daemon status after starting a platform thread?",
+      reply:
+        "No. Configure it before start and define an explicit shutdown protocol for important work.",
+    },
+    {
       id: "threads-1",
       section: "Threads from zero",
       title: "Can I start the same Thread object twice?",
@@ -106,5 +136,19 @@ A sleeping worker still owns locks it held before sleeping. A thread that calls 
 
 Interrupting a thread is a cooperative request. Methods such as sleep and join can react by throwing InterruptedException. A long computation can periodically check the interrupted flag. Swallowing the signal and running forever can prevent clean shutdown.
 
-**Exercise.** Start two workers before calling join on either. Then start and join the first before starting the second. Draw the timeline. Only the first arrangement lets the two jobs overlap. Do not use sleep to prove order. A slower machine can invalidate that guess.`,
+## Compare two schedules
+
+Replace the lines from the worker declaration to the end of main with the following statements. Both starts occur before either wait.
+
+~~~java
+Thread a = new Thread(job, "first");
+Thread b = new Thread(job, "second");
+a.start();
+b.start();
+a.join();
+b.join();
+System.out.println("Closing");
+~~~
+
+Either worker may print first. Closing must be last because both joins completed. Move a.join() just above b.start(). Now first must finish before second can begin. A sleep cannot guarantee the same order on a slower machine.`,
 };

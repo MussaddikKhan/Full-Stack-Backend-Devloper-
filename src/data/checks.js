@@ -1,5 +1,9 @@
+import { javaRoadmap } from "./lessons/java/roadmap.js";
 // Each option includes feedback for that specific misconception.
 export const checks = {
+  ...Object.fromEntries(
+    javaRoadmap.filter((l) => l.check).map((l) => [l.id, l.check]),
+  ),
   workshop: [
     "The loan insert fails after the conditional update. What should a new transaction see?",
     1,

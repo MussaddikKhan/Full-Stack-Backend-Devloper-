@@ -27,14 +27,17 @@ export const courses = topics.map(({ id, name }) => ({
 }));
 export const chapters = courses.flatMap((c) => c.chapters);
 export const lessonFor = (id) =>
-  chapters.find((l) => l.questions.some((q) => q?.id === id));
+  id && chapters.find((l) => l.questions.some((q) => q?.id === id));
 export function articleMatches(term, subject) {
   const tokens = term.trim().toLowerCase().split(/\s+/);
   return chapters.filter(
     (c) =>
       (!subject || c.topic === subject) &&
       tokens.every((word) =>
-        (c.subject + " " + c.title + " " + c.body).toLowerCase().includes(word),
+        [c.subject, c.group, c.branch, c.name, c.title, c.body]
+          .join(" ")
+          .toLowerCase()
+          .includes(word),
       ),
   );
 }

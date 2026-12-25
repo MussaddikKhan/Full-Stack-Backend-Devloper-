@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import coreJava from "./build/coreJava.js";
 import libraryLab from "./build/libraryLab.js";
 export default defineConfig({
-  plugins: [react(), libraryLab()],
+  plugins: [react(), libraryLab(), coreJava()],
   base: "./",
   build: {
     rolldownOptions: {

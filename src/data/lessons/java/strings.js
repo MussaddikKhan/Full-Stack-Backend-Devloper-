@@ -6,6 +6,34 @@ export default {
   related: ["string", "pool", "concat", "immutable", "equality", "record"],
   drills: [
     {
+      id: "why-string-final",
+      section: "Strings & equality",
+      title: "Why is String final as well as immutable?",
+      answer:
+        "Preventing subclass overrides preserves assumptions about String behavior. Immutability also requires protecting the data from modification.",
+      followUp: "Does marking any class final make it immutable?",
+      reply: "No. A final class can expose setters or mutable fields.",
+    },
+    {
+      id: "concat-compiler",
+      section: "Strings & equality",
+      title: "How does Java compile string concatenation?",
+      answer:
+        "Constant expressions may be folded. Modern javac can emit invokedynamic string concatenation for runtime operands. Older compilers often generated StringBuilder calls.",
+      followUp: "How do I check my version?",
+      reply:
+        "Compile a method with a runtime argument and inspect javap -c. Compare with a literal-only expression.",
+    },
+    {
+      id: "literal-count",
+      section: "Strings & equality",
+      title: 'How many strings are created by new String("Java")?',
+      answer:
+        "The new expression creates a distinct String. The literal refers to an interned String that may already exist. Counting two fresh allocations each time is wrong.",
+      followUp: "Must the text itself be copied?",
+      reply: "No. Immutable internal storage can be shared safely.",
+    },
+    {
       id: "strings-1",
       section: "Strings & equality",
       title: "How is StringBuilder different from StringBuffer?",
@@ -105,5 +133,28 @@ A Java 17 record gives you accessors, a constructor and value-based equality and
 
 Suppose a customer is displayed twice after a data import. Compare the exact inputs, including spaces and casing. Decide whether the business treats them as equivalent. If it does, normalize at the boundary and enforce the same rule in storage. Do not lowercase arbitrary passwords or IDs.
 
-For custom equality, check reflexivity, symmetry, transitivity and consistency. Equal objects must have equal hash codes. We will see why that last promise matters when we look inside a HashMap.`,
+For custom equality, check reflexivity, symmetry, transitivity and consistency. Equal objects must have equal hash codes. We will see why that last promise matters when we look inside a HashMap.
+
+## Run the identity trap
+
+A test with two literals can hide an incorrect comparison. Use the same content from different sources and check all three results.
+
+~~~java
+public class LoginLabel {
+    public static void main(String[] args) throws Exception {
+        String role = new String("ADMIN");
+        System.out.println(role == "ADMIN");
+        System.out.println("ADMIN".equals(role));
+        System.out.println(role.intern() == "ADMIN");
+    }
+}
+~~~
+
+~~~output
+false
+true
+true
+~~~
+
+Intern returns the canonical pooled reference for this text. Comparing content with equals works without interning input. Never use a client-supplied role string alone as authorization.`,
 };

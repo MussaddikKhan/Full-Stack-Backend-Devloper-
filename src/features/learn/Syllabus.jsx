@@ -1,8 +1,9 @@
-import { useRef, useEffect } from "react";
+import Roadmap from "./Roadmap";
+import { useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
-  Check,
+  Download,
   BookOpen,
   CodeXml,
   BriefcaseBusiness,
@@ -12,22 +13,10 @@ import {
 import { courses } from "./course";
 function Contents({ course, lesson, read, close }) {
   const navigate = useNavigate();
-  const active = useRef(null);
-  useEffect(() => {
-    const link = active.current;
-    if (!link) return;
-    const parent = link.parentElement;
-    if (
-      link.offsetTop < parent.scrollTop ||
-      link.offsetTop + link.offsetHeight >
-        parent.scrollTop + parent.clientHeight
-    )
-      parent.scrollTop = link.offsetTop - 160;
-  }, [lesson]);
   return (
     <>
       <div className="row side-head">
-        <span>CURRICULUM</span>
+        <span>{course.id === "java" ? "ROADMAP" : "CURRICULUM"}</span>
         {close && (
           <button aria-label="Close curriculum" onClick={close}>
             <X />
@@ -66,27 +55,14 @@ function Contents({ course, lesson, read, close }) {
           value={course.chapters.filter((l) => read.includes(l.id)).length}
         />
       </div>
-      <div className="chapter-list">
-        {course.chapters.map((l) => (
-          <Link
-            key={l.id}
-            to={l.path}
-            onClick={close}
-            ref={l === lesson ? active : null}
-            aria-current={l === lesson ? "page" : undefined}
-          >
-            <span className={read.includes(l.id) ? "checked" : ""}>
-              {read.includes(l.id) ? (
-                <Check />
-              ) : (
-                String(l.index + 1).padStart(2, "0")
-              )}
-            </span>
-            {l.name}
-          </Link>
-        ))}
-      </div>
+      <Roadmap key={course.id} {...{ course, lesson, read, close }} />
       <div className="side-bottom">
+        {course.id === "java" && (
+          <a href="./core-java.zip" download="Core-Java.zip">
+            <Download />
+            All {course.chapters.length} Java programs
+          </a>
+        )}
         <Link to="/resume" onClick={close}>
           <BriefcaseBusiness />
           Résumé & projects
@@ -116,7 +92,7 @@ export default function Syllabus(props) {
         }}
       >
         <ListTree />
-        {props.course.name}
+        {props.course.name} · Topics
         <ChevronDown />
       </button>
       <dialog className="drawer" ref={drawer} aria-label="Course curriculum">

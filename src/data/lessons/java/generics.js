@@ -95,5 +95,33 @@ The table describes type safety. An unmodifiable list can still reject an otherw
 
 Much generic type checking happens during compilation. Under **type erasure**, the runtime usually sees a List rather than a distinct class for every element type. You cannot generally ask whether an arbitrary object is a \`List<String>\` using instanceof. Check \`List<?>\` and validate elements at an untyped boundary.
 
-This is why JSON conversion tools sometimes ask for a type token when reading a list of books. Providing only List.class leaves the element type unspecified. The library needs extra metadata to construct Book instances.`,
+This is why JSON conversion tools sometimes ask for a type token when reading a list of books. Providing only List.class leaves the element type unspecified. The library needs extra metadata to construct Book instances.
+
+## Compile a small transfer
+
+Read the signature once with T replaced by Integer. A source producing integers can feed a destination accepting any Number.
+
+~~~java
+import java.util.*;
+
+public class MoveValues {
+    static <T> void moveAll(List<? extends T> from, List<? super T> into) {
+        for (T item : from) into.add(item);
+    }
+
+    public static void main(String[] args) throws Exception {
+        List<Integer> ids = List.of(4, 7);
+        List<Number> result = new ArrayList<>();
+        result.add(2.5);
+        moveAll(ids, result);
+        System.out.println(result);
+    }
+}
+~~~
+
+~~~output
+[2.5, 4, 7]
+~~~
+
+Now swap the arguments. The compiler cannot promise that a Double can enter a List of Integer. Read the incompatible bounds in the first compiler error and trace them back to the arguments. Restore their order instead of adding an unchecked cast.`,
 };

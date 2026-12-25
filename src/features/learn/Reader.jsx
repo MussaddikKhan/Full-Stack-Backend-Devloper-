@@ -1,3 +1,4 @@
+import Solved from "./Solved";
 import Checkpoint from "./Checkpoint";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { Link, useParams, useSearchParams, Navigate } from "react-router-dom";
@@ -9,6 +10,7 @@ import {
   MessagesSquare,
   Check,
   Download,
+  FileCode2,
   ListChecks,
   BookOpen,
 } from "lucide-react";
@@ -30,8 +32,9 @@ function Outline({ lesson, go }) {
   const [section, setSection] = useState(0);
   const heads = [
     ...lesson.parts.map((p) => p.heading),
-    "Self-check",
-    "Interview questions",
+    ...(lesson.topic === "java"
+      ? ["Solved questions (" + lesson.questions.length + ")", "Self-check"]
+      : ["Self-check", "Interview questions"]),
   ];
   useEffect(() => {
     function update() {
@@ -56,10 +59,12 @@ function Outline({ lesson, go }) {
           {heading}
         </button>
       ))}
-      <button className="jump" onClick={() => go(heads.length - 1)}>
-        <ListChecks />
-        Practice ({lesson.questions.length})
-      </button>
+      {lesson.topic !== "java" && (
+        <button className="jump" onClick={() => go(lesson.parts.length + 1)}>
+          <ListChecks />
+          Practice ({lesson.questions.length})
+        </button>
+      )}
     </aside>
   );
 }
@@ -134,6 +139,9 @@ export default function Reader() {
     prev = chapters[pos - 1],
     next = chapters[pos + 1];
   const completed = read.includes(lesson.id);
+  const codeSection = lesson.parts.findIndex((p) =>
+    p.text.includes("static void main("),
+  );
   function toggle() {
     setHistory({
       ...history,
@@ -152,8 +160,23 @@ export default function Reader() {
       <Syllabus course={course} lesson={lesson} read={read} />
       <div key={lesson.id} className="paper">
         <div className="crumb">
-          <BookOpen /> {course.name} <ChevronRight /> Lesson {lesson.index + 1}{" "}
-          of {course.chapters.length}
+          <BookOpen /> {course.name} <ChevronRight />{" "}
+          {lesson.group ? (
+            <>
+              {lesson.group}
+              {lesson.branch && (
+                <>
+                  <ChevronRight />
+                  {lesson.branch}
+                </>
+              )}
+              <ChevronRight /> {lesson.index + 1} / {course.chapters.length}
+            </>
+          ) : (
+            <>
+              Lesson {lesson.index + 1} of {course.chapters.length}
+            </>
+          )}
         </div>
         <h1>{lesson.title}</h1>
         <div className="byline">
@@ -161,10 +184,26 @@ export default function Reader() {
             <Clock3 />
             {Math.ceil(lesson.body.split(/\s+/).length / 160)} min read
           </span>
-          <button onClick={() => go(lesson.parts.length + 1)}>
+          <button
+            onClick={() =>
+              go(lesson.parts.length + (course.id === "java" ? 0 : 1))
+            }
+          >
             <MessagesSquare />
-            {lesson.questions.length} questions
+            {lesson.questions.length}{" "}
+            {course.id === "java" ? "answers" : "questions"}
           </button>
+          {course.id === "java" && codeSection >= 0 && (
+            <button
+              className="jump-code"
+              onClick={() =>
+                document.querySelector(".paper .program")?.scrollIntoView()
+              }
+            >
+              <FileCode2 />
+              Code
+            </button>
+          )}
           <button
             className="complete"
             aria-pressed={completed}
@@ -204,6 +243,7 @@ export default function Reader() {
               <Prose text={part.text} />
             </section>
           ))}
+          {course.id === "java" && <Solved lesson={lesson} />}
         </Suspense>
         <Checkpoint lesson={lesson} />
         <div className="study-end">
@@ -217,7 +257,7 @@ export default function Reader() {
             </Link>
           )}
         </div>
-        <Exercises lesson={lesson} />
+        {course.id !== "java" && <Exercises lesson={lesson} />}
         <div className="turn-page">
           {prev && (
             <Link to={prev.path}>

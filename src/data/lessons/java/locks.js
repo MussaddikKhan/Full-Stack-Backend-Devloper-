@@ -6,6 +6,26 @@ export default {
   related: ["deadlock", "wait"],
   drills: [
     {
+      id: "sync-constructor",
+      section: "Locks & coordination",
+      title: "Can a constructor be synchronized?",
+      answer:
+        "The synchronized modifier is illegal on a constructor. Keep a new object private to construction until it is initialized.",
+      followUp: "Can a constructor protect access to shared state?",
+      reply:
+        "Yes. Use a block with the correct shared lock and avoid letting this escape.",
+    },
+    {
+      id: "intrinsic-owner",
+      section: "Locks & coordination",
+      title: "Which monitor does a synchronized method acquire?",
+      answer:
+        "An instance method uses this. A static synchronized method uses the declaring Class object. Those are different locks.",
+      followUp: "How can I check ownership?",
+      reply:
+        "Thread.holdsLock(object) checks whether the current thread owns that intrinsic monitor.",
+    },
+    {
       id: "locks-1",
       section: "Locks & coordination",
       title: "What is starvation versus deadlock?",
@@ -97,5 +117,44 @@ try {
 
 For a timed tryLock, only enter the protected block and unlock if acquisition succeeded. Never call a slow payment provider while holding a hot application lock. Copy what you need, perform the remote step outside the lock and revalidate the state before committing.
 
-> Lock kitni der rakha aur kis order mein liya, dono matter karte hain. Network call ke time doosre customers ko line mein mat roko.`,
+> Lock kitni der rakha aur kis order mein liya, dono matter karte hain. Network call ke time doosre customers ko line mein mat roko.
+
+## Verify a lock is released on failure
+
+A lock must be released by its owner even when validation fails. Use a finally block and inspect the lock after the call.
+
+~~~java
+import java.util.concurrent.locks.ReentrantLock;
+
+public class Unlock {
+    static void reserve(ReentrantLock lock, int amount) {
+        lock.lock();
+        try {
+            if (amount < 1) throw new IllegalArgumentException("Invalid");
+            System.out.println(amount);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        var lock = new ReentrantLock();
+        try {
+            reserve(lock, 0);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+        System.out.println(lock.isLocked());
+        reserve(lock, 1);
+    }
+}
+~~~
+
+~~~output
+Invalid
+false
+1
+~~~
+
+On this single-threaded test, removing unlock leaves isLocked true. The next reserve may still appear to work because this thread can enter the same lock again. Another thread would stay blocked. That is why checking the release matters.`,
 };

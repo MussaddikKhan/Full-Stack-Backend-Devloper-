@@ -6,6 +6,26 @@ export default {
   related: ["heap", "leak", "gc"],
   drills: [
     {
+      id: "runtime-memory",
+      section: "JVM memory & GC",
+      title: "How can I estimate occupied heap from Java code?",
+      answer:
+        "Runtime.getRuntime().totalMemory() minus freeMemory() estimates occupied committed heap. maxMemory gives a heap limit estimate.",
+      followUp: "Is this the whole process footprint?",
+      reply:
+        "No. Native buffers, thread stacks, metaspace and code cache also consume memory.",
+    },
+    {
+      id: "escape-analysis",
+      section: "JVM memory & GC",
+      title: "What is escape analysis?",
+      answer:
+        "A compiler can reason about whether an object is observable outside a scope or thread. It may eliminate allocations through scalar replacement or remove unnecessary locking.",
+      followUp: "Does every local object live on the stack?",
+      reply:
+        "No. A local reference and the runtime representation of its object are different things. Optimizations depend on the implementation.",
+    },
+    {
       id: "memory-1",
       section: "JVM memory & GC",
       title: "What does System.gc() guarantee?",
@@ -90,5 +110,33 @@ Compare two runs with the same traffic. Capture heap metrics, pause times and re
 
 > GC ko kaise pata chalega ki report kal se bekaar hai? Jab tak map usko pakad ke rakhta hai, woh reachable hai.
 
-Deep recursion creates a different problem. A recursive call with no terminating condition consumes stack frames until StackOverflowError. Increasing the heap cannot repair a missing base case. Diagnose the exhausted resource first.`,
+Deep recursion creates a different problem. A recursive call with no terminating condition consumes stack frames until StackOverflowError. Increasing the heap cannot repair a missing base case. Diagnose the exhausted resource first.
+
+## Find the reference that keeps data alive
+
+Before looking at a heap dump, count objects reachable through one known owner. A map that grows on every request often explains why collections free less and less memory.
+
+~~~java
+import java.util.*;
+
+public class CacheRetention {
+    static final Map<Integer, byte[]> cache = new HashMap<>();
+
+    public static void main(String[] args) throws Exception {
+        for (int i = 0; i < 100; i++) {
+            cache.put(i, new byte[1024]);
+        }
+        System.out.println(cache.size());
+        cache.keySet().removeIf(id -> id < 90);
+        System.out.println(cache.size());
+    }
+}
+~~~
+
+~~~output
+100
+10
+~~~
+
+Removing keys releases this map’s paths to 90 byte arrays. It does not force immediate collection or guarantee a drop in operating-system memory. If another owner retains those arrays they are still live.`,
 };

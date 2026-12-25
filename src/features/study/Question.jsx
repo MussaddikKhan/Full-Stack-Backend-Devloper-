@@ -11,7 +11,7 @@ const stages = [
   ["tradeoff", "Discuss the trade-off"],
   ["test", "Test the failure cases"],
 ];
-function Solution({ q }) {
+export function Solution({ q, inline = false }) {
   return (
     <section className="solution">
       {q.brief ? (
@@ -25,19 +25,23 @@ function Solution({ q }) {
         ))
       ) : (
         <>
-          <div className="answer">{q.answer}</div>
-          {q.code && !predict.has(q.id) && <pre>{q.code}</pre>}
+          <p className="answer">{q.answer}</p>
+          {q.code && (inline || !predict.has(q.id)) && <pre>{q.code}</pre>}
         </>
       )}
       <div className="follow">
         <div className="tag">FOLLOW-UP</div>
         <h3>{q.followUp}</h3>
-        <details>
-          <summary>Check your answer</summary>
+        {inline ? (
           <p>{q.reply}</p>
-        </details>
+        ) : (
+          <details>
+            <summary>Check your answer</summary>
+            <p>{q.reply}</p>
+          </details>
+        )}
       </div>
-      {lessonFor(q.id) && (
+      {!inline && lessonFor(q.id) && (
         <Link
           className="review"
           onClick={() => window.scrollTo(0, 0)}

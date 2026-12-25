@@ -5,12 +5,20 @@ import "prismjs/components/prism-java";
 import "prismjs/components/prism-sql";
 import "prismjs/components/prism-bash";
 import { useState } from "react";
-import { Copy, Check } from "lucide-react";
+import ParserTrace from "./ParserTrace";
+import Slots from "./Slots";
+import { Copy, Download, Check } from "lucide-react";
 import { Flow, Race } from "./Diagrams";
 function Code({ children }) {
   const lang = children.props.className?.replace("language-", "");
   const text = String(children.props.children ?? "").trimEnd();
   const [status, setStatus] = useState("Copy");
+  if (lang === "parser") return <ParserTrace />;
+  if (lang === "slots") return <Slots />;
+  const file =
+    lang === "java" &&
+    text.includes("static void main(") &&
+    text.match(/^(?:public )?class (\w+) /m)?.[1];
   if (lang === "flow") return <Flow text={text} />;
   if (lang === "race") return <Race />;
   async function copy() {
@@ -24,9 +32,30 @@ function Code({ children }) {
   }
   const grammar = Prism.languages[lang];
   return (
-    <div className="sample">
+    <div
+      className={
+        "sample " + (lang === "output" ? "output" : file ? "program" : "")
+      }
+    >
       <div className="row">
-        <span>{lang || "Example"}</span>
+        <span>
+          {file
+            ? file + ".java"
+            : lang === "output"
+              ? "Expected output"
+              : lang || "Example"}
+        </span>
+        {file && (
+          <a
+            download={file + ".java"}
+            href={
+              "data:text/plain;charset=utf-8," + encodeURIComponent(text + "\n")
+            }
+          >
+            <Download />
+            Download
+          </a>
+        )}
         <button onClick={copy}>
           {status === "Copied" ? <Check /> : <Copy />}
           {status}
@@ -43,6 +72,13 @@ function Code({ children }) {
           <code>{text}</code>
         )}
       </pre>
+      {file && (
+        <div className="run-line">
+          Run in the download folder · JDK 17+
+          <br />
+          <strong>java {file}.java</strong>
+        </div>
+      )}
     </div>
   );
 }

@@ -107,5 +107,30 @@ A local captured by a lambda must be final or effectively final. Reassigning pre
 
 A repository searching by ISBN might return \`Optional<Book>\`. It models zero or one result. \`find(id).map(Book::title).orElse("Unknown")\` transforms a present book into a title and chooses a fallback when absent. Use \`orElseGet\` if computing the fallback is expensive. Avoid calling get without a guarantee that a value exists.
 
-Java 8 also introduced streams, CompletableFuture, interface default methods and the java.time API. For a due date use LocalDate. For a timestamp shared by systems use Instant. A local appointment needs a zone to identify the actual instant. These choices prevent the server’s default time zone from quietly deciding a user’s deadline.`,
+Java 8 also introduced streams, CompletableFuture, interface default methods and the java.time API. For a due date use LocalDate. For a timestamp shared by systems use Instant. A local appointment needs a zone to identify the actual instant. These choices prevent the server’s default time zone from quietly deciding a user’s deadline.
+
+## Trace the target type
+
+The same method reference shape can mean different things depending on the interface expected. Here each interface names one step in cleaning an imported title.
+
+~~~java
+import java.util.function.*;
+
+public class CleanTitle {
+    public static void main(String[] args) throws Exception {
+        Supplier<String> read = () -> " java ";
+        Function<String, String> clean = String::strip;
+        Predicate<String> valid = s -> !s.isEmpty();
+        Consumer<String> write = System.out::println;
+        String title = clean.apply(read.get());
+        if (valid.test(title)) write.accept(title);
+    }
+}
+~~~
+
+~~~output
+java
+~~~
+
+Replace the input with spaces. The function returns empty text and the predicate prevents output. A captured local variable must be final or effectively final. If you reassign it after building a lambda, fix the compiler error by capturing a stable value.`,
 };

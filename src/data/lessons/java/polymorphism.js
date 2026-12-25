@@ -102,5 +102,37 @@ An abstract class can provide construction, protected state and shared behavior.
 
 ## Test the contract
 
-Ask whether all implementations must reject negative amounts, whether a fee can exceed the transfer and what happens on overflow. Write the same boundary tests for every policy. Then add a zero-fee promotion without touching \`total\`. A new class is worth its cost when the change actually stays local.`,
+Ask whether all implementations must reject negative amounts, whether a fee can exceed the transfer and what happens on overflow. Write the same boundary tests for every policy. Then add a zero-fee promotion without touching \`total\`. A new class is worth its cost when the change actually stays local.
+
+## Run both policies through one checkout
+
+Set a breakpoint inside total. Step into fee twice and watch which implementation the debugger opens. The same line can lead to different methods.
+
+~~~java
+public class Checkout {
+    interface FeePolicy { long fee(long amount); }
+    static class Flat implements FeePolicy {
+        public long fee(long amount) { return 20; }
+    }
+    static class Percent implements FeePolicy {
+        public long fee(long amount) { return amount / 100; }
+    }
+    static long total(long amount, FeePolicy policy) {
+        return Math.addExact(amount, policy.fee(amount));
+    }
+
+    public static void main(String[] args) throws Exception {
+        for (FeePolicy p : new FeePolicy[]{new Flat(), new Percent()}) {
+            System.out.println(total(1000, p));
+        }
+    }
+}
+~~~
+
+~~~output
+1020
+1010
+~~~
+
+Try 99. Integer division makes the percentage fee zero. Before changing it, ask whether fractions of the smallest currency unit should round up, down or to the nearest unit. The type system cannot choose a business policy.`,
 };

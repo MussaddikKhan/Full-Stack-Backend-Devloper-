@@ -1,0 +1,105 @@
+export default {
+  topic: "java",
+  id: "dates",
+  name: "Date, time & zones",
+  title: "Calculating a deadline across time zones",
+  related: [],
+  drills: [
+    {
+      id: "business-zone",
+      section: "Date, time & zones",
+      title: "Can two calendar dates describe the same instant?",
+      answer:
+        "Yes. An instant near midnight can fall on different days in different zones.",
+      followUp: "What defines one day of sales?",
+      reply:
+        "Use the agreed business zone and convert both local day boundaries to instants. A local day can have a duration other than 24 hours.",
+      scenario: true,
+    },
+    {
+      id: "dates-1",
+      section: "Date, time & zones",
+      title: "Why prefer DateTimeFormatter over a shared SimpleDateFormat?",
+      answer:
+        "DateTimeFormatter is immutable and thread-safe. SimpleDateFormat has mutable state and sharing it unsafely can corrupt parsing.",
+      followUp: "How do I avoid accidental locale changes?",
+      reply: "Specify the locale explicitly for language-dependent formats.",
+    },
+    {
+      id: "dates-2",
+      section: "Date, time & zones",
+      title: "Why can YYYY print the wrong apparent year near January?",
+      answer:
+        "Uppercase Y is a week-based year. It can differ from the calendar year around week boundaries.",
+      followUp: "What pattern fits ordinary ISO calendar dates?",
+      reply: "Use ISO_LOCAL_DATE or uuuu-MM-dd with appropriate parsing rules.",
+      scenario: true,
+    },
+    {
+      id: "dates-3",
+      section: "Date, time & zones",
+      title: "What if a local time occurs twice?",
+      answer:
+        "An offset change can create an overlap. Ask which occurrence is intended and choose the offset explicitly.",
+      followUp: "What if a local time does not exist?",
+      reply:
+        "Define a gap policy such as rejecting it or moving to the next valid time and test it.",
+    },
+    {
+      id: "dates-4",
+      section: "Date, time & zones",
+      title: "How do I calculate elapsed time in a performance test?",
+      answer:
+        "Use differences from System.nanoTime for elapsed measurements within a running JVM.",
+      followUp: "When would Instant be better?",
+      reply:
+        "For a timestamp that can be recorded and compared across systems with suitable clock synchronization.",
+    },
+  ],
+  check: [
+    "Which expression keeps 9 AM the next day in this example?",
+    0,
+    ["plusDays(1)", "It uses the local calendar."],
+    ["plusHours(24)", "It reaches 10 AM after this transition."],
+    ["plusMinutes(1440)", "That is also 24 elapsed hours."],
+  ],
+  body: `“Tomorrow at 9 AM” and “24 hours from now” often give the same answer. A daylight-saving transition separates them. First decide whether the requirement is a calendar rule or an elapsed duration.
+
+## Choose the type from the requirement
+
+LocalDate is a calendar date. LocalDateTime adds wall-clock time but no location. Instant marks one point on the timeline. ZonedDateTime connects a local representation with zone rules. A ZoneId such as America/New_York can change offset across the year.
+
+Period measures calendar years, months and days. Duration counts seconds and smaller units. The java.time values are immutable. Assign the result of plusDays or plusHours.
+
+## Cross a spring transition
+
+~~~java
+import java.time.*;
+
+public class Deadlines {
+    public static void main(String[] args) throws Exception {
+        var zone = ZoneId.of("America/New_York");
+        var start = ZonedDateTime.of(2024, 3, 9, 9, 0, 0, 0, zone);
+        var tomorrow = start.plusDays(1);
+        var elapsed = start.plusHours(24);
+        System.out.println(tomorrow.getHour());
+        System.out.println(elapsed.getHour());
+        System.out.println(Duration.between(start, tomorrow).toHours());
+    }
+}
+~~~
+
+~~~output
+9
+10
+23
+~~~
+
+The clock jumps forward one hour overnight. Keeping tomorrow’s 9 AM appointment takes 23 hours of elapsed time. Waiting a full 24 hours reaches 10 AM. Changing the zone to Asia/Kolkata on these dates gives 9, 9 and 24.
+
+> Kal subah nau baje aur ab se chaubees ghante baad hamesha same time nahi hota. Zone ke rules check karo.
+
+## Debug a test that fails at midnight
+
+Inject a Clock and call \`LocalDate.now(clock)\`. In a test use Clock.fixed with a known instant and zone. Check the instant immediately before and after the intended day boundary. For recurring appointments store the intended local schedule and zone so future dates can use their actual rules.`,
+};

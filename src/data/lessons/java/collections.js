@@ -6,6 +6,16 @@ export default {
   related: ["collections", "lists", "iterator", "ordering"],
   drills: [
     {
+      id: "no-serial-contract",
+      section: "Lists, sets & queues",
+      title: "Why does Collection not extend Cloneable and Serializable?",
+      answer:
+        "Some collections are live views. A universal copy depth or durable form would be misleading. Implementations decide which extra contracts fit.",
+      followUp: "Does a serializable list guarantee serialization succeeds?",
+      reply:
+        "No. A reachable non-serializable element can still fail the operation.",
+    },
+    {
       id: "collections-1",
       section: "Lists, sets & queues",
       title: "How do Collection, Collections and Map differ?",
@@ -95,6 +105,13 @@ class ReadingHistory {
         System.out.println(queue);
     }
 }
+~~~
+
+~~~output
+Java
+[Java, SQL]
+Java
+[SQL, Java]
 ~~~
 
 The list contains three events. Asking for the item at position two gives Java. The set keeps the first occurrence of each title in insertion order, so it prints [Java, SQL]. Removing the oldest event returns Java and leaves [SQL, Java]. Each collection has its own structure. Removing from the queue does not remove from the original list.

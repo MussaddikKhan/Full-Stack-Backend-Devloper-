@@ -1,4 +1,10 @@
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useParams,
+  useSearchParams,
+  useNavigate,
+} from "react-router-dom";
 import {
   Search,
   Shuffle,
@@ -17,7 +23,7 @@ import {
 } from "../../data/catalog";
 import { companies, exams } from "../../data/tracks";
 import { useProgress } from "../../hooks/useProgress";
-import { courses, articleMatches } from "../learn/course";
+import { courses, articleMatches, lessonFor } from "../learn/course";
 import Progress from "../../components/Progress";
 import StudySession from "../study/Question";
 
@@ -36,6 +42,7 @@ function Profile() {
 }
 function Collection({ group, kind }) {
   const { done, saved } = useProgress();
+  const navigate = useNavigate();
   const [params, set] = useSearchParams();
   const term = params.get("q") || "";
   const selected = params.get("type") || "";
@@ -63,6 +70,10 @@ function Collection({ group, kind }) {
     set(next, { replace: true });
   }
   function open(q) {
+    if (q?.topic === "java") {
+      navigate(lessonFor(q.id).path + "?open=" + q.id);
+      return;
+    }
     change("open", q?.id);
   }
   const parent = ["companies", "exams"].includes(kind)
@@ -249,6 +260,19 @@ export default function Library({ kind }) {
     },
   };
   const group = groups[kind];
+  const [params] = useSearchParams();
+  const id = params.get("open");
+  const lesson = lessonFor(id);
+  if (lesson?.topic === "java")
+    return <Navigate replace to={lesson.path + "?open=" + id} />;
+  if (kind === "topics" && slug === "java") {
+    if (params.get("q") || params.get("section") || params.get("type")) {
+      const query = new URLSearchParams(params);
+      query.set("subject", "java");
+      return <Navigate replace to={"/search?" + query} />;
+    }
+    return <Navigate replace to="/learn/java" />;
+  }
   return group ? (
     <Collection kind={kind} group={group} />
   ) : (

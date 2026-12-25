@@ -6,6 +6,18 @@ export default {
   related: ["sealed", "record", "virtual"],
   drills: [
     {
+      id: "java-upgrade",
+      section: "Java 8 to 21",
+      title:
+        "Why does an old MaxPermSize option no longer control metadata memory?",
+      answer:
+        "Java 8 removed PermGen. Modern HotSpot uses native metaspace for class metadata.",
+      followUp: "What should I measure before setting MaxMetaspaceSize?",
+      reply:
+        "Class counts, retained class loaders, redeploy behavior and the total process memory budget.",
+      scenario: true,
+    },
+    {
       id: "modern-1",
       section: "Java 8 to 21",
       title: "What changed in switch expressions?",
@@ -93,5 +105,31 @@ Pin the build target and run tests on the target runtime. Review dependencies be
 
 > Interview mein version puchhna weakness nahi hai. Java 8 ke judge par Java 17 ka solution compile hi nahi hoga.
 
-Take the earlier title counter. Replace var with BufferedReader and isBlank with a consciously chosen Java 8 whitespace test. Explain why trim().isEmpty() and isBlank() can disagree on some Unicode input.`,
+Take the earlier title counter. Replace var with BufferedReader and isBlank with a consciously chosen Java 8 whitespace test. Explain why trim().isEmpty() and isBlank() can disagree on some Unicode input.
+
+## Check exhaustiveness on Java 17
+
+A switch expression must produce a result for every possible input in its domain. Exhaustive enum switches can catch missing cases during a rebuild.
+
+~~~java
+public class OrderStatus {
+    enum Status { NEW, PAID }
+    static String label(Status state) {
+        return switch (state) {
+            case NEW -> "Awaiting payment";
+            case PAID -> "Send receipt";
+        };
+    }
+
+    public static void main(String[] args) throws Exception {
+        System.out.println(label(Status.PAID));
+    }
+}
+~~~
+
+~~~output
+Send receipt
+~~~
+
+Add REFUNDED to the enum and compile again. The switch now misses a state. Add an explicit case and rebuild. A broad default would have hidden that new decision. Null still needs a separate policy here.`,
 };

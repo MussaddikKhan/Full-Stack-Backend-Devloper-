@@ -6,6 +6,17 @@ export default {
   related: ["increment", "visibility"],
   drills: [
     {
+      id: "volatile-array",
+      section: "Race conditions",
+      title: "Does a volatile array field make every slot volatile?",
+      answer:
+        "No. The volatile field protects access to the reference. Later ordinary writes to individual elements need their own coordination.",
+      followUp: "How do I handle independent counters?",
+      reply:
+        "AtomicIntegerArray supports atomic updates per slot. For a multi-slot invariant use wider coordination.",
+      scenario: true,
+    },
+    {
       id: "races-1",
       section: "Race conditions",
       title: "What does happens-before mean in Java?",
@@ -115,5 +126,47 @@ WHERE id = 7 AND copies > 0;
 
 A matching update changes one row. Zero affected rows means no eligible book was updated. Write the loan in the same transaction and roll back both changes if it fails. If clients retry after a lost response, give each borrowing intent a unique ID so a replay cannot accidentally create another loan.
 
-**Explain it aloud.** “I can show an interleaving where two requests win. A lock fixes the shared object only inside one process. For multiple replicas I put the condition and update together in the authoritative store and test that exactly one loan commits.”`,
+**Explain it aloud.** “I can show an interleaving where two requests win. A lock fixes the shared object only inside one process. For multiple replicas I put the condition and update together in the authoritative store and test that exactly one loan commits.”
+
+## Reproduce a lost update every time
+
+Debugging can accidentally serialize threads. A barrier deliberately waits until both workers have copied zero. Each writes one regardless of which resumes first.
+
+~~~java
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class LostUpdate {
+    static volatile int sold;
+
+    public static void main(String[] args) throws Exception {
+        var gate = new CyclicBarrier(2);
+        var safe = new AtomicInteger();
+        Runnable sale = () -> {
+            int observed = sold;
+            try {
+                gate.await();
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+            sold = observed + 1;
+            safe.incrementAndGet();
+        };
+        Thread a = new Thread(sale), b = new Thread(sale);
+        a.start();
+        b.start();
+        a.join();
+        b.join();
+        System.out.println(sold);
+        System.out.println(safe.get());
+    }
+}
+~~~
+
+~~~output
+1
+2
+~~~
+
+Volatile made the individual reads and writes visible. It could not stop both readers using the same earlier value. The atomic operation makes each increment indivisible. Never put this two-party barrier inside a mutually exclusive block. The first worker would wait while denying the other entry.`,
 };

@@ -110,5 +110,37 @@ Calling \`parallelStream()\` lets workers process separate chunks. A shared Arra
 
 > Stream dekhte hi parallel mat lagao. Pehle paper pe do elements ka flow banao, phir dekho kis step ko poora input chahiye.
 
-For Java 8 collect into a list with \`collect(Collectors.toList())\`. Java 16 introduced \`Stream.toList()\`, whose result is unmodifiable. If callers must append, choose \`Collectors.toCollection(ArrayList::new)\` explicitly. When an interview specifies Java 8 this version distinction matters.`,
+For Java 8 collect into a list with \`collect(Collectors.toList())\`. Java 16 introduced \`Stream.toList()\`, whose result is unmodifiable. If callers must append, choose \`Collectors.toCollection(ArrayList::new)\` explicitly. When an interview specifies Java 8 this version distinction matters.
+
+## Run a loop and pipeline side by side
+
+Check the simplest version first. Both implementations should accept the same positive amounts and ignore refunds for this report.
+
+~~~java
+import java.util.*;
+
+public class Sales {
+    public static void main(String[] args) throws Exception {
+        List<Integer> amounts = List.of(100, -20, 50, 0);
+        int total = 0;
+        for (int amount : amounts) {
+            if (amount > 0) total += amount;
+        }
+        int result = amounts.stream()
+            .filter(x -> x > 0)
+            .mapToInt(Integer::intValue)
+            .sum();
+        System.out.println(total);
+        System.out.println(result);
+        if (total != result) throw new AssertionError("Report differs");
+    }
+}
+~~~
+
+~~~output
+150
+150
+~~~
+
+Change the stream predicate to accept only amounts above 50. The final assertion now identifies a difference. Step through the refund and the exact boundary of 50. Reconcile the definition with the business rule before updating either side.`,
 };

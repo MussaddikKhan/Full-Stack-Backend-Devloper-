@@ -97,5 +97,33 @@ Virtual threads make many blocking waits cheaper in Java 21. They can let a deve
 
 > Future ka matlab kaam ka result baad mein milega. Agar submit karte hi get laga diya, toh agla kaam start hone ka mauka hi nahi diya.
 
-**Try it.** Write down the page result if inventory times out but price succeeds. Decide whether the page can be viewed, whether the purchase button should work and which metric would reveal the failure.`,
+**Try it.** Write down the page result if inventory times out but price succeeds. Decide whether the page can be viewed, whether the purchase button should work and which metric would reveal the failure.
+
+## Combine two independent results
+
+Make both tasks return fixed amounts first. That removes the network from the test and lets you verify which executor runs the work and where the results meet.
+
+~~~java
+import java.util.concurrent.*;
+
+public class QuoteSum {
+    public static void main(String[] args) throws Exception {
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            var base = CompletableFuture.supplyAsync(() -> 500, workers);
+            var fee = CompletableFuture.supplyAsync(() -> 20, workers);
+            var total = base.thenCombine(fee, Integer::sum);
+            System.out.println(total.get(3, TimeUnit.SECONDS));
+        } finally {
+            workers.shutdown();
+        }
+    }
+}
+~~~
+
+~~~output
+520
+~~~
+
+Replace the fee expression with \`Integer.parseInt("unknown")\`. Look under ExecutionException for NumberFormatException. A missing fee should produce an explicit failure unless there is a defined business fallback.`,
 };
