@@ -1,0 +1,66 @@
+import { NavLink, Link, useNavigate } from "react-router-dom";
+import { Search, Bookmark } from "lucide-react";
+import { useEffect } from "react";
+const pages = [
+  ["/", "Topics"],
+  ["/scenarios", "Scenarios"],
+  ["/companies", "Companies"],
+  ["/exams", "Exams"],
+  ["/saved", "Saved"],
+];
+export default function Header() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    function search(e) {
+      if (
+        e.key === "/" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.target.closest("input,textarea,select,dialog")
+      ) {
+        e.preventDefault();
+        navigate("/search");
+      }
+    }
+    document.addEventListener("keydown", search);
+    return () => document.removeEventListener("keydown", search);
+  }, [navigate]);
+  return (
+    <header>
+      <div className="wrap bar">
+        <Link to="/" className="brand">
+          <img src="./mark.svg" width="31" height="31" alt="" />
+          Prepare
+        </Link>
+        <nav>
+          {pages.map(([to, label]) => (
+            <NavLink to={to} key={to}>
+              {label === "Saved" && <Bookmark />}
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="tools">
+          <Link
+            to="/search"
+            className="button"
+            id="find"
+            aria-label="Search questions"
+          >
+            <Search />
+            <small>Search</small>
+            <kbd>/</kbd>
+          </Link>
+          <Link
+            to="/resume"
+            className="button"
+            id="profile"
+            aria-label="Musaddik Khan résumé"
+          >
+            MK
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}

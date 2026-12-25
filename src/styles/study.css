@@ -1,0 +1,101 @@
+dialog {
+  width: min(740px, 95vw);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+.top,
+.bottom {
+  z-index: 1;
+  background: #fffefa;
+}
+.bottom {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  padding: 14px 24px;
+}
+.bottom button:first-child[aria-label] {
+  padding: 0 12px;
+}
+.bottom .primary {
+  margin-left: auto;
+}
+.top strong {
+  font-size: 17px;
+}
+article {
+  padding: 22px 26px;
+}
+article > small {
+  color: #646661;
+}
+article h2 {
+  line-height: 1.24;
+  letter-spacing: -0.9px;
+}
+article textarea {
+  font-family: inherit;
+  resize: vertical;
+  min-height: 70px;
+}
+.hint {
+  font-size: 15px;
+  padding-left: 15px;
+  border-left: 2px solid var(--blue);
+}
+.solution h3 {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+  margin: 12px 0 5px;
+}
+.solution p {
+  color: #3f423e;
+}
+.follow {
+  padding: 17px 18px;
+  background: #f5f4ed;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+.follow summary,
+.more summary {
+  font-size: 15px;
+  color: #2c51ce;
+  margin: 12px 0 0;
+}
+.follow p {
+  margin-bottom: 0;
+}
+.more {
+  margin-top: 20px;
+}
+pre {
+  font-size: 14px;
+  tab-size: 4;
+}
+@media (max-width: 580px) {
+  .top,
+  .bottom {
+    padding: 12px;
+  }
+  .bottom {
+    gap: 6px;
+  }
+  article {
+    padding: 18px 14px;
+  }
+  article h2 {
+    font-size: 23px;
+  }
+  .bottom button,
+  .bottom button:first-child[aria-label] {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .bottom button.primary svg {
+    display: none;
+  }
+  dialog {
+    max-height: 94dvh;
+  }
+}
