@@ -1,85 +1,75 @@
 export default [
   {
     id: "intro",
-    section: "Your experience",
     title: "Tell me about yourself.",
     answer:
-      "I’m Musaddik Khan from Pune. I studied computer applications at Government College of Engineering, Karad. I worked on Java 17 and Spring Boot APIs during my backend internship at RSquareSoft. I’ve also built a digital library and a multi-currency wallet. I enjoy solving algorithm problems and have solved over 3,000.",
-    followUp: "What would you like to work on next?",
+      "Start with something you can verify. “I’m Musaddik, based in Pune. I’m preparing for Java backend roles. Right now I’m working on [one small feature I can show]. One issue I learned to solve was [specific bug].” Replace the brackets with real work. If you are still learning, describe what you are studying instead.",
+    followUp: "Can you show me a concrete example?",
     reply:
-      "Pick one goal you genuinely want to pursue. For example, explain why the wallet made you curious about reliable payments.",
+      "Choose one runnable program. Explain the input, expected output, actual failure and change you made. If you cannot show a project yet, start by implementing the library exercise in Core Java.",
   },
   {
     id: "intern",
-    section: "Your experience",
-    title: "What did you improve at RSquareSoft?",
+    title: "What did you personally change during your internship?",
     answer:
-      "During my January to June 2026 internship, I replaced string-based mappings with a normalized PostgreSQL table and updated the Hibernate and JPA queries. The relationships became easier to query and maintain.",
-    followUp: "How did you measure improvement?",
+      "First verify the role, dates and your exact contribution. Name one task you personally completed, the part a teammate owned and how you validated your change. If you only observed a migration, say that. Remove any unsupported role or bullet from your résumé.",
+    followUp: "How would you discuss the mapping exercise?",
     reply:
-      "Describe a real before-and-after query if you remember one. Without a benchmark, stick to the simpler mapping and explain how you would compare query plans.",
+      "If it was practice, describe it as practice. Sketch the comma-separated data and the book_author table from the SQL lessons, run a test query and explain how invalid IDs are handled. Never invent a production result.",
   },
   {
     id: "wallet",
-    section: "Your experience",
-    title: "Walk me through your e-wallet.",
+    title: "Walk me through a wallet transfer.",
     answer:
-      "I built a backend that supports multiple currencies using external exchange-rate APIs. I split responsibilities into services, used Spring Security and JWT for access control, and used Kafka for asynchronous communication.",
-    followUp: "What if the rate provider goes down?",
+      "For a design exercise, say “I would give each transfer a unique request ID, validate ownership and balance, and write both ledger entries in one database transaction. I would return a stored receipt on retry.” If you built part of it, identify exactly which part and show the test.",
+    followUp: "Have you used Kafka in this project?",
     reply:
-      "One design option is to reject new conversions until a valid rate is available. Explain what you actually implemented before suggesting this improvement.",
-    repo: "E-Wallet",
+      "If you have only studied it, say “I have studied the design, but haven’t integrated Kafka here.” Then explain why a notification can run separately and what happens if the same event arrives twice.",
   },
   {
     id: "library",
-    section: "Your experience",
-    title: "Explain your digital library project.",
+    title: "Show how a library would handle the last copy.",
     answer:
-      "I built REST endpoints for books, authors, students and borrowing. I used JPA with MySQL for storage and search, Redis for frequently read data, and centralized error handling for consistent responses.",
-    followUp: "Where would you start a demo?",
+      "Use the last-copy exercise. Start with one copy and two requests. Trace the two reads, the conflicting writes and the rule you need. Distinguish the synchronized in-memory fix from a database update across replicas.",
+    followUp: "What do you have working today?",
     reply:
-      "Search for a book, explain the query, then show a request that fails validation. Use actual endpoint names from your code.",
-    repo: "Digital-Library",
+      "Run only what you have tested. For example, a Java example may prove how one object behaves. It does not prove that a deployed Spring service handles concurrent database transactions. State that boundary.",
   },
   {
     id: "refactor",
-    section: "Your experience",
-    title: "Tell me about a refactoring decision.",
+    title: "Describe a refactor you can demonstrate.",
     answer:
-      "At RSquareSoft I refactored Java code using SOLID principles and patterns including Strategy and Builder. Strategy separates interchangeable rules. Builder makes constructing a complex object easier to read.",
-    followUp: "How do you make this answer specific?",
+      "Pick a small rule such as computing transfer fees. Write tests for zero, an ordinary amount and a rounding boundary. Move two rules into separate FeePolicy implementations. Re-run the same tests. Once you have done this you can discuss a specific before and after.",
+    followUp: "Was that extra code worth it?",
     reply:
-      "Choose a class you actually changed. Describe the old problem, what you moved and how you checked behavior. If you use a hypothetical fee calculation, call it an example.",
+      "Explain which change became simpler. If the rule never varies, keeping one method can be more readable. Show a new rule that can be introduced without rewriting checkout.",
   },
   {
     id: "ratings",
-    section: "Your experience",
-    title: "How do you explain your coding experience?",
+    title: "How do you discuss coding practice without relying on a score?",
     answer:
-      "I’ve solved over 3,000 problems across platforms. I reached Guardian on LeetCode with a rating of 2150 and Specialist on Codeforces with 1405.",
-    followUp: "What did you learn from a difficult problem?",
+      "Choose one problem you solved yourself. Explain a slow approach, what work it repeats, how you improved it and the trade-off. Include only profile ratings and counts you can verify and date them if they have changed.",
+    followUp: "How do you connect problem solving to backend work?",
     reply:
-      "Pick one problem you remember. Walk through a slow solution first, identify repeated work, then explain the data structure that removed it. Finish with the running time.",
+      "For a book catalog, compare repeated list scans with a map keyed by ID. Discuss the memory cost, updates and what changes when multiple servers need the same authoritative record.",
   },
   {
     id: "ai-experience",
-    section: "Your experience",
     title: "How much Spring AI experience do you have?",
     answer:
-      "I’m familiar with embeddings, retrieval and tool calling. My hands-on backend work centers on Spring Boot and databases. One extension I could design is a library assistant that retrieves passages from approved documents and cites them.",
-    followUp: "Can you describe a realistic first version?",
+      "State your current level. If you are just starting, “I’m learning Spring AI and haven’t shipped a model-backed feature” is enough. Once you have tested an example, explain exactly what was real and what used a fake model.",
+    followUp: "What would be your first experiment?",
     reply:
-      "I would start with read-only answers about library rules, record the exact passages used and check whether the assistant declines questions outside those documents. Describe this as a proposal unless you have built it.",
+      "Take two short library rules. Write a supported question, an ambiguous one and an unanswerable one. Label the evidence and expected refusal. A working evaluation sheet is a better starting point than listing tools you have never tried.",
   },
   {
     id: "incident",
-    section: "Your experience",
     scenario: true,
-    title: "How would you investigate a slow library search after deployment?",
+    title: "A library search is slow. How would you investigate?",
     answer:
-      "I would reproduce one slow search, compare timing before and after the release and split the time into controller, cache and database calls. Then I would inspect query counts and plans before deciding what to change.",
-    followUp: "What result should you claim in an interview?",
+      "I would reproduce one slow search, time the controller, cache and database work separately, and inspect the query count and execution plan. Then I would change one thing and repeat the same test with the same data.",
+    followUp: "How much did your fix improve performance?",
     reply:
-      "Only mention measurements you actually recorded. If you have none, describe the test you would run and the improvement you expected.",
+      "Give numbers only if you measured them. Name the dataset, traffic level and before-and-after latency. If this is a proposed investigation, explain what you would measure without claiming a result.",
   },
-];
+].map((q) => ({ ...q, section: "Interview stories" }));

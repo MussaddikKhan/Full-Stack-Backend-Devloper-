@@ -1,5 +1,9 @@
 node_modules/
 dist/
+offline/
 .env*
 *.log
 .DS_Store
+labs/**/target/
+.idea/
+*.iml

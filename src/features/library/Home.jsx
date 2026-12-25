@@ -73,13 +73,13 @@ export function Home() {
         <div>
           <div className="tag">
             <b />
-            MUSADDIK’S STUDY PLAN
+            INTERVIEW PRACTICE
           </div>
           <h1>
-            Java <em>Interviews</em>
+            Practice <em>room</em>
           </h1>
           <p>
-            Practise the fundamentals, design backend services
+            Rehearse your answers, work through a failure
             <br className="wide" /> and explain your decisions in your own
             words.
           </p>
@@ -96,8 +96,8 @@ export function Home() {
               {!next
                 ? "Review questions"
                 : tried
-                  ? "Continue studying"
-                  : "Start studying"}
+                  ? "Continue practice"
+                  : "Start practice"}
               <ArrowRight />
             </Link>
             <Link
@@ -131,9 +131,9 @@ export function Home() {
             DSA Java templates
             <ArrowRight />
           </Link>
-          <Link to="/references">
+          <Link to="/learn">
             <BookOpen />
-            Reading list
+            Read lessons
             <ArrowRight />
           </Link>
         </div>

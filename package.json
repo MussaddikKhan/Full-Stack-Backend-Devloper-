@@ -11,17 +11,22 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
-    "format": "prettier --write src tests index.html"
+    "format": "prettier --write src tests index.html",
+    "offline": "node build/offline.js"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
+    "prismjs": "^1.30.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.8",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@vitejs/plugin-react": "^6.4.0",
+    "fflate": "^0.8.4",
     "prettier": "^3.10.3",
     "vite": "^8.4.6"
   }

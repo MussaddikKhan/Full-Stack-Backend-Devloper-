@@ -1,3 +1,4 @@
+import { chaptersFor } from "./lessons/index.js";
 import jpaPractice from "./practice/jpa.js";
 import lldPractice from "./practice/lld.js";
 import sqlPractice from "./practice/sql.js";
@@ -21,6 +22,7 @@ import sqlCases from "./cases/sql.js";
 function subject(id, name, description, items, cases = []) {
   const prompts = [
     ...items,
+    ...chaptersFor(id).flatMap((lesson) => lesson.drills),
     ...cases.map((item) => ({
       ...item,
       scenario: true,

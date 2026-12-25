@@ -1,7 +1,8 @@
 import { useRef, useEffect, useState } from "react";
 import { Bookmark, X, ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { useProgress } from "../../hooks/useProgress";
-import { FurtherReading } from "../library/Reading";
+import { Link } from "react-router-dom";
+import { lessonFor } from "../learn/course";
 
 const stages = [
   ["clarify", "Clarify the requirements"],
@@ -36,21 +37,15 @@ function Solution({ q }) {
           <p>{q.reply}</p>
         </details>
       </div>
-      {q.repo && (
-        <p>
-          <a
-            href={"https://github.com/MussaddikKhan/" + q.repo}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View project ↗
-          </a>
-        </p>
+      {lessonFor(q.id) && (
+        <Link
+          className="review"
+          onClick={() => window.scrollTo(0, 0)}
+          to={lessonFor(q.id).path}
+        >
+          Review lesson · {lessonFor(q.id).name} →
+        </Link>
       )}
-      <details className="more">
-        <summary>Further reading</summary>
-        <FurtherReading topic={q.topic} />
-      </details>
     </section>
   );
 }

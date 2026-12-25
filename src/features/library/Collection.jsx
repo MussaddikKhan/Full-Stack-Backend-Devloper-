@@ -17,38 +17,20 @@ import {
 } from "../../data/catalog";
 import { companies, exams } from "../../data/tracks";
 import { useProgress } from "../../hooks/useProgress";
-import { FurtherReading } from "./Reading";
+import { courses, articleMatches } from "../learn/course";
 import Progress from "../../components/Progress";
 import StudySession from "../study/Question";
 
 function Profile() {
   return (
     <div className="profile">
-      <h3>Musaddik Khan · Pune, India</h3>
+      <h3>Build your interview story</h3>
       <p>
-        Software Engineer Intern, Backend · RSquareSoft Technologies · Jan – Jun
-        2026
-        <br />
-        MCA · Government College of Engineering, Karad · 8.87 CGPA
-        <br />
-        BCA · Yashwantrao Mohite Institute of Management · 9.58 CGPA
+        For every résumé bullet, write down what you personally did, how you
+        checked it and what remains a proposed design. Remove unsupported claims
+        before applying. The exercises below help you turn a topic into
+        something you can demonstrate.
       </p>
-      <div className="external">
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href="https://github.com/MussaddikKhan"
-        >
-          GitHub ↗
-        </a>
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href="https://leetcode.com/u/Musaddik_Khan009/"
-        >
-          LeetCode ↗
-        </a>
-      </div>
     </div>
   );
 }
@@ -83,8 +65,10 @@ function Collection({ group, kind }) {
   function open(q) {
     change("open", q?.id);
   }
-  const parent = ["companies", "exams"].includes(kind) ? "/" + kind : "/";
-  const label = { companies: "Companies", exams: "Exams" }[kind] || "Topics";
+  const parent = ["companies", "exams"].includes(kind)
+    ? "/" + kind
+    : "/practice";
+  const label = { companies: "Companies", exams: "Exams" }[kind] || "Practice";
   const filters = kind === "scenarios";
   return (
     <section className="page collection">
@@ -97,9 +81,20 @@ function Collection({ group, kind }) {
         {all.length > 0 && <Progress items={all} />}
       </div>
       {kind === "resume" ? <Profile /> : <p>{group.description}</p>}
+      {kind === "topics" && (
+        <Link
+          className="learn-more"
+          to={
+            courses.find((c) => c.id === group.id)?.chapters[0]?.path ||
+            "/learn"
+          }
+        >
+          Read the {group.name} lessons →
+        </Link>
+      )}
       {group.id === "sql" && (
         <div className="external">
-          <a href="./practice.sql" download>
+          <a href="./practice.sql" download="practice.sql">
             Download PostgreSQL sample tables ↓
           </a>
         </div>
@@ -177,6 +172,9 @@ function Collection({ group, kind }) {
               Random
             </button>
           </div>
+          {kind === "search" && term.trim() && (
+            <LessonMatches term={term} subject={subject} />
+          )}
           <div className="row list-title">
             <strong>
               {items.length} {items.length === 1 ? "question" : "questions"}
@@ -213,12 +211,6 @@ function Collection({ group, kind }) {
             : "Select the bookmark on a question to save it here."}
         </p>
       )}
-      {["topics", "resume"].includes(kind) && (
-        <>
-          <h3>Further reading</h3>
-          <FurtherReading topic={group.id} />
-        </>
-      )}
       {active && (
         <StudySession
           q={active}
@@ -240,7 +232,7 @@ export default function Library({ kind }) {
     resume: projects,
     search: {
       name: "Search questions",
-      description: "Search all subjects, scenarios and project answers.",
+      description: "Search lessons, code, scenarios and interview answers.",
       questions,
     },
     scenarios: {
@@ -261,5 +253,20 @@ export default function Library({ kind }) {
     <Collection kind={kind} group={group} />
   ) : (
     <Navigate to="/" replace />
+  );
+}
+
+function LessonMatches({ term, subject }) {
+  const results = articleMatches(term, subject);
+  if (!results.length) return null;
+  return (
+    <details open className="lesson-matches">
+      <summary>{results.length} matching lessons</summary>
+      {results.map((l) => (
+        <Link key={l.id} to={l.path}>
+          {l.subject} · {l.title} →
+        </Link>
+      ))}
+    </details>
   );
 }

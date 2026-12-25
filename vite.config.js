@@ -1,3 +1,22 @@
-import {defineConfig} from 'vite'
-import react from '@vitejs/plugin-react'
-export default defineConfig({plugins:[react()],base:'./'})
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import libraryLab from "./build/libraryLab.js";
+export default defineConfig({
+  plugins: [react(), libraryLab()],
+  base: "./",
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "curriculum", test: /src[\\/]data[\\/]lessons[\\/]/ },
+            {
+              name: "react",
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
+});

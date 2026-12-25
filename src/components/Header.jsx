@@ -2,7 +2,8 @@ import { NavLink, Link, useNavigate } from "react-router-dom";
 import { Search, Bookmark } from "lucide-react";
 import { useEffect } from "react";
 const pages = [
-  ["/", "Topics"],
+  ["/learn", "Learn"],
+  ["/practice", "Practice"],
   ["/scenarios", "Scenarios"],
   ["/companies", "Companies"],
   ["/exams", "Exams"],
@@ -45,7 +46,7 @@ export default function Header() {
             to="/search"
             className="button"
             id="find"
-            aria-label="Search questions"
+            aria-label="Search lessons and questions"
           >
             <Search />
             <small>Search</small>
@@ -55,7 +56,7 @@ export default function Header() {
             to="/resume"
             className="button"
             id="profile"
-            aria-label="Musaddik Khan résumé"
+            aria-label="My interview story"
           >
             MK
           </Link>
