@@ -1,9 +1,11 @@
 export default {
+  lab: "LoanTest#onlyOneConcurrentRequestWins",
+  group: "Build & operate",
   topic: "spring",
   id: "workshop",
   name: "Lab · Build a loan API",
   title: "Build and test a Spring Boot loan API",
-  related: ["testcase"],
+  related: ["return-copy"],
   drills: [
     {
       id: "workshop-1",
@@ -38,7 +40,7 @@ export default {
         "Locking, SQL dialect, isolation and error codes can differ from the in-memory database. A passing H2 test alone is insufficient.",
     },
   ],
-  body: `You have seen two students reach for the last book in Java. Now let two HTTP requests reach the same database row. This local project includes the controller, validation, transaction, JPA mappings, H2 database and four tests. You can read every step below before installing anything.
+  body: `You have seen two students reach for the last book in Java. Now let two HTTP requests reach the same database row. This local project includes the controller, validation, transaction, JPA mappings, H2 database and four checkout tests, plus separate exercises for Spring Core, Boot, Hibernate and Security. You can read every step below before installing anything.
 
 ## Predict the result before starting Spring
 
@@ -54,10 +56,10 @@ If Kabir also gets 201, first check whether you restarted the application or use
 
 ## Get one request working
 
-Download the lab at the top of this page and unzip it. Open the folder containing pom.xml. You need a JDK 17 or 21 and Maven 3.9. The first run downloads dependencies. The app binds to your own machine and uses a temporary database, so you do not need a database account.
+Use Run lab on this page to download the library project. Unzip it once. Open the folder containing pom.xml. You need a JDK 17 or 21 and Maven 3.9. The first run downloads dependencies. The app binds to your own machine and uses a temporary database, so you do not need a database account.
 
 ~~~bash
-mvn test
+mvn "-Dtest=LoanTest" test
 mvn spring-boot:run
 ~~~
 
@@ -77,7 +79,7 @@ The first request should return **201 Created** and a loan ID. Repeat it with th
 2. **LoanController.java** maps the URL and reads the body into a record. The borrower name is a dummy label, not authenticated identity. A real service would derive it from a verified account.
 3. **LendingService.java** enters one transaction. Both the availability update and the loan insert must succeed.
 4. **Copies.java** declares an update using entity and property names. Hibernate translates the JPQL into SQL. A row count of one means this caller won.
-5. **Loan.java** points to a BookCopy using a many-to-one association. **Loans.java** inherits save from JpaRepository. The service returns the generated loan ID.
+5. **Loan.java** points to a BookCopy using a many-to-one association. **Loans.java** inherits the \`save()\` method from JpaRepository. The service returns the generated loan ID.
 
 ~~~java
 @Transactional

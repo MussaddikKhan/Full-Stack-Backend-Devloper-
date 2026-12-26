@@ -48,14 +48,14 @@ export const topics = [
   subject(
     "spring",
     "Spring Boot",
-    "REST APIs, security, testing and production issues.",
+    "Spring Core, Boot configuration, MVC, testing and Spring Security.",
     [...spring, ...springPractice],
     springCases,
   ),
   subject(
     "jpa",
     "JPA & Hibernate",
-    "Entity mapping, fetching, transactions and locking.",
+    "Entity states, Spring Data queries, transactions and Hibernate performance.",
     [...jpa, ...jpaPractice],
     jpaCases,
   ),

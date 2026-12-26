@@ -16,7 +16,7 @@ function Contents({ course, lesson, read, close }) {
   return (
     <>
       <div className="row side-head">
-        <span>{course.id === "java" ? "ROADMAP" : "CURRICULUM"}</span>
+        <span>{lesson.group ? "ROADMAP" : "CURRICULUM"}</span>
         {close && (
           <button aria-label="Close curriculum" onClick={close}>
             <X />
@@ -61,6 +61,11 @@ function Contents({ course, lesson, read, close }) {
           <a href="./core-java.zip" download="Core-Java.zip">
             <Download />
             All {course.chapters.length} Java programs
+          </a>
+        )}
+        {lesson.lab && (
+          <a href="./library-api.zip" download="library-api.zip">
+            <Download /> Spring lab project
           </a>
         )}
         <Link to="/resume" onClick={close}>

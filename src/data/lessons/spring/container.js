@@ -1,20 +1,11 @@
 export default {
+  lab: "CoreTest#wiredBySpring",
+  group: "Spring Core",
   topic: "spring",
   id: "container",
   name: "Beans & dependency injection",
   title: "Who creates a Spring object?",
-  related: [
-    "boot",
-    "inject",
-    "beans",
-    "missing",
-    "cycle",
-    "scope",
-    "config",
-    "aop",
-    "configorder",
-    "bean-lifecycle",
-  ],
+  related: ["delivery-policy"],
   drills: [
     {
       id: "container-1",
@@ -36,7 +27,7 @@ export default {
         "Dependencies of the singleton are normally resolved when it is constructed. A prototype supplied at that moment remains referenced by that singleton.",
       followUp: "How can you request a fresh instance each time?",
       reply:
-        "Inject an ObjectProvider for the prototype and call getObject at the point of use, or redesign the state as method-local data.",
+        "Inject an ObjectProvider for the prototype and call provider.getObject() at the point of use, or redesign the state as method-local data.",
     },
     {
       id: "container-3",
@@ -49,78 +40,64 @@ export default {
         "New classes on the classpath can satisfy previously unmatched conditions. Inspect the conditions report and custom overrides.",
     },
   ],
-  body: `Start without Spring. A librarian needs a catalog to look up books. Someone must create the catalog, give it to the librarian, and decide how long to keep both objects. Spring takes responsibility for this wiring.
+  body: `In the last chapter you built a Desk with \`new Desk(id -> "Dune")\`. Keep the Desk record, the Catalog interface and the expected label **7 — Dune**. Change just one decision. Who calls the constructor?
 
-## Who creates the catalog?
+## Give Spring two instructions
 
-A caller asks for a shelf label for book 7. We want the text “7 — Dune”. The library knows the label format. A catalog knows the title. If the library built a database connection inside every lookup, even checking the dash in a label would need a database.
+~~~java
+@Configuration(proxyBeanMethods = false)
+static class DeskConfig {
+    @Bean Catalog catalog() { return id -> "Dune"; }
+    @Bean Desk desk(Catalog catalog) { return new Desk(catalog); }
+}
+~~~
+
+DeskConfig is nested inside CoreTest. The word \`static\` lets Spring create it without first creating an instance of the test. The annotation \`@Configuration\` tells Spring to read this class for setup instructions. Each \`@Bean\` method describes one object the container should create and look after. That managed object is a **bean**.
+
+Read the second method from the middle out. The parameter says “give me a Catalog”. The return type says “I can build a Desk”. Spring sees the first method can supply the Catalog. No line in Desk needs to know about Spring.
 
 ~~~sequence
-Startup|Catalog|Create one object that can answer a title lookup. In a test we can make it always say Dune.
-Construction|Library|Give that catalog to the Library constructor. The class keeps the reference so it can use the catalog later.
-Request|7 — Dune|library.label(7) asks the supplied catalog for the title, then formats the label. Construction finished before the request arrived.
+Start the context|DeskConfig|The ApplicationContext is the container. It reads the configuration and learns how to obtain both objects.
+Resolve the input|Catalog|Before it can call desk(Catalog), it needs the argument. The catalog() factory supplies the lambda. No book has been looked up yet.
+Build and use|Desk|Spring passes the lambda to the factory method. Later desk.label(7) runs the lookup and formats the result.
 ~~~
 
-Spring’s container is the part of Spring that creates and connects objects it manages. Such an object is called a **bean**. Giving an object the collaborator it needs is **dependency injection**. We can understand both ideas by doing that wiring ourselves first.
-
-## Build the dependency by hand
+## Prove which object was injected
 
 ~~~java
-interface Catalog {
-    String title(long id);
-}
-
-class Library {
-    private final Catalog catalog;
-    Library(Catalog catalog) { this.catalog = catalog; }
-
-    String label(long id) {
-        return id + " — " + catalog.title(id);
-    }
+try (var context = new AnnotationConfigApplicationContext(DeskConfig.class)) {
+    Desk desk = context.getBean(Desk.class);
+    assertEquals("7 — Dune", desk.label(7));
+    assertSame(context.getBean(Catalog.class), desk.catalog());
+    assertSame(desk, context.getBean(Desk.class));
 }
 ~~~
 
-In a small Java test, \`Library library = new Library(id -> "Dune")\` creates a fake catalog using a lambda. Calling \`library.label(7)\` returns “7 — Dune”. No server, database or framework is needed. The catalog is a **dependency** because the library cannot do its job without it. Supplying that dependency through the constructor is dependency injection.
+The first assertion checks the label. It could pass even if Desk privately built a different catalog that also returned Dune. The second compares references. \`desk.catalog()\` is the accessor generated by the record. We check whether it returns the **very same object** stored by the container. The last assertion asks for Desk twice. Here both lookups return the same instance because the default scope is singleton.
 
-What happens if Library creates a database connection itself? Now every test must satisfy database configuration even when it only wants to check label formatting. Moving creation outside keeps that decision in one place.
+The application normally lets Spring supply constructor arguments automatically. Explicit lookup through \`context.getBean(Desk.class)\` makes the wiring visible in this small test. Closing the context at the end of the block gives Spring a chance to clean up its objects.
 
-## Hand the wiring to Spring
+## Break the wiring without breaking the label
+
+Change only the second method to \`@Bean Desk desk() { return new Desk(catalog()); }\`. Why might the first assertion pass while the second fails? With \`proxyBeanMethods = false\`, the call to \`catalog()\` inside that method is an ordinary Java call. It can return a different object. A JVM can reuse a non-capturing lambda, so use a fresh object to make the difference repeatable.
 
 ~~~java
-@Configuration
-class LibraryConfig {
-    @Bean
-    Catalog catalog() {
-        return id -> "Dune";
-    }
-
-    @Bean
-    Library library(Catalog catalog) {
-        return new Library(catalog);
-    }
+@Bean Catalog catalog() {
+    return new Catalog() {
+        public String title(long id) { return "Dune"; }
+    };
 }
 ~~~
 
-A **bean** is an object managed by Spring’s container, the ApplicationContext. The two methods tell Spring how to create each object. Spring sees a Catalog parameter and supplies the matching bean. Our fake is intentionally tiny. A real implementation could look up an ID through a repository.
+Now each direct call builds a distinct Catalog. Run the test, see which assertion fails and restore the parameter. Full configuration mode can intercept calls between eligible bean methods, but declaring the parameter works in either mode.
 
-An alternative is marking an application class with \`@Service\` so scanning discovers it and Spring uses its constructor. Choose one registration strategy for a particular bean. Registering the same implementation twice can introduce ambiguous choices.
-
-## What happens at startup?
-
-~~~flow
-Launcher|main|SpringApplication.run starts the application and prepares settings such as profiles.
-Discovery|Definitions|Spring discovers configuration, scanned components and conditional Boot defaults. A definition is a recipe for creating a bean.
-Wiring|Instances|For an ordinary eager singleton, Spring resolves the constructor arguments, creates the object and applies initialization callbacks.
-Ready|Requests|The initialized application can now handle requests. A singleton service can be called by many request threads.
-~~~
-
-Boot bundles common dependencies as starters. Auto-configuration checks conditions such as which classes are present and whether you already supplied a bean. When startup fails, read the first useful cause and identify the required type. No candidate usually means scanning, profile or registration. Two candidates mean the choice must be explicit.
+> Output same hone se ye prove nahi hota ki dono jagah wahi object use hua. Isliye test mein label aur reference alag check kiye hain.
 
 ## When the second student gets the first student’s book
 
-An ordinary Spring singleton gives you one instance for a bean definition in that application context. Two requests can enter the same instance at the same time. Suppose we add a field called \`currentBookId\` to Library so that a helper can read it later.
+An ordinary Spring singleton gives you one instance for a bean definition in that application context. Two requests can enter the same instance at the same time. Suppose we add a field called \`currentBookId\` to a shared Desk service so that a helper can read it later.
 
-| Time | Request A | Request B | Field in Library |
+| Time | Request A | Request B | Shared field |
 | --- | --- | --- | --- |
 | 1 | Stores 7 | | 7 |
 | 2 | Pauses | Stores 12 | 12 |
@@ -128,15 +105,5 @@ An ordinary Spring singleton gives you one instance for a bean definition in tha
 
 A gets a label for 12. The catalog was correct. The service asked it the wrong question. Pass the ID as an argument as we did in \`label(long id)\`. Each call keeps its own ID. You still need to ensure that any state inside the shared catalog is safe for concurrent use.
 
-You can test the label without starting Spring. Place these lines in a method in the same package as the example.
-
-~~~java
-Library library = new Library(id -> {
-    if (id == 7) return "Dune";
-    throw new IllegalArgumentException("Unknown book");
-});
-System.out.println(library.label(7));
-~~~
-
-The successful lookup prints “7 — Dune”. Calling \`library.label(12)\` now reports “Unknown book”. These two calls check your Java behaviour. A separate Spring test should start the context to check that it can actually find and inject the real Catalog bean.`,
+The record we used above has no field for the current request. Keep it that way. The next chapter shows what happens when the class compiles but Spring cannot find the recipe for one of its inputs.`,
 };

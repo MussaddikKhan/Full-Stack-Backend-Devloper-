@@ -28,17 +28,18 @@ export default [
       "A newly constructed book is new. Persisting it makes it managed by the persistence context. Closing or clearing that context detaches it. Removing a managed book schedules deletion.",
     followUp: "What happens if I edit a detached entity?",
     reply:
-      "Changes are no longer tracked. Load a managed instance and apply permitted changes, or merge and use the returned object.",
+      "Changes are no longer tracked. Load a managed instance and apply permitted changes, or call em.merge(book) and use the returned object.",
   },
   {
     id: "merge",
     section: "Entities & mappings",
-    title: "How do persist, merge and repository save differ?",
+    title:
+      "How do em.persist(book), em.merge(book) and books.save(book) differ?",
     answer:
-      "persist makes a new entity managed. merge copies state into a managed instance and returns it. Spring Data save chooses between them using its new-entity detection.",
+      "With em.persist(book), the new book itself becomes managed. With em.merge(book), JPA copies its state into a managed instance and returns that instance. If book was detached, keep editing the returned object. Spring Data JPA uses its new-entity check to choose between these operations when you call books.save(book).",
     followUp: "Why can a manually assigned ID be tricky?",
     reply:
-      "A non-null ID may make a new object appear existing. Check nullable version detection or implement Persistable.isNew when needed.",
+      "A non-null ID may make a new object appear existing. Check nullable version detection or implement Persistable.isNew() when needed.",
   },
   {
     id: "relation",
@@ -49,7 +50,7 @@ export default [
       "In a typical bidirectional one-to-many mapping the Loan side owns the foreign key. The collection with mappedBy mirrors it. I set loan.student and update the collection together.",
     followUp: "How would you stop callers forgetting one side?",
     reply:
-      "Expose an addLoan helper that updates both references and test by flushing, clearing and reloading the loan.",
+      "Expose an addLoan(loan) helper that updates both references and test by flushing, clearing and reloading the loan.",
     code: "void addLoan(Loan loan) {\n  loans.add(loan);\n  loan.setStudent(this);\n}",
   },
   {
@@ -244,8 +245,8 @@ export default [
     scenario: true,
     title: "A 100,000-row import runs out of memory. What would you change?",
     answer:
-      "Stream the input. Process bounded chunks, enable and measure JDBC batching, then flush and clear managed entities regularly. Separate chunk transactions limit rollback size if partial success is acceptable.",
-    followUp: "Why might saveAll still issue individual inserts?",
+      "Stream the input. Process bounded chunks, enable and measure JDBC batching, then call em.flush() followed by em.clear() after each chunk. Separate chunk transactions limit rollback size if partial success is acceptable.",
+    followUp: "Why might books.saveAll(batch) still issue individual inserts?",
     reply:
       "It does not guarantee JDBC batching. Check batch settings, generated SQL and ID strategy. Hibernate identity generation often needs the insert immediately to obtain the key.",
   },

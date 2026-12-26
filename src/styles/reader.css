@@ -967,7 +967,8 @@ article .review {
     font-size: 12px;
   }
 }
-.program {
+.program,
+.spring-lab {
   scroll-margin-top: 92px;
 }
 .solved .answer {
@@ -988,7 +989,8 @@ article .review {
   color: var(--blue);
 }
 @media (max-width: 900px) {
-  .program {
+  .program,
+  .spring-lab {
     scroll-margin-top: 156px;
   }
 }
@@ -1062,4 +1064,57 @@ article .review {
     padding: 11px 0;
     border-bottom: 1px solid var(--line);
   }
+}
+.spring-lab {
+  border-top: 1px solid var(--line);
+  margin-top: 36px;
+  padding-top: 24px;
+}
+.spring-lab h3 {
+  margin: 0;
+  font-size: 22px;
+}
+.spring-lab a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue);
+  font-weight: 600;
+}
+.spring-lab .row {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.spring-lab p,
+.spring-lab summary {
+  font-size: 16px;
+  line-height: 1.7;
+}
+.spring-lab .lab-command {
+  background: #f3f6fb;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.spring-lab .lab-command code {
+  background: none;
+  overflow-wrap: anywhere;
+}
+.spring-lab button {
+  font-size: 13px;
+  height: 32px;
+  padding: 0 10px;
+}
+.spring-lab pre {
+  max-height: 430px;
+  font:
+    14px/1.65 ui-monospace,
+    monospace;
+  border-radius: 9px;
+  tab-size: 4;
+}
+.spring-lab summary {
+  color: var(--blue);
+}
+.spring-lab .download-lab {
+  margin: 0;
 }

@@ -281,3 +281,110 @@ summary {
     font-size: 8.65vw;
   }
 }
+.question-row {
+  scroll-margin-top: 90px;
+}
+.question-row .item[aria-expanded="true"] {
+  color: #173b9b;
+  background: #f2f6ff;
+  border-color: #dfe6f4;
+}
+.item[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.question-row article {
+  padding: 6px 14px 24px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.question-row .actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.question-row .actions button {
+  font-size: 14px;
+  padding: 0 12px;
+  height: 40px;
+}
+.question-row .actions button[aria-pressed="true"] {
+  color: #2346c0;
+  background: #eff4ff;
+}
+.question-row .primary {
+  margin-left: auto;
+}
+.question-row .review {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 15px;
+}
+.question-row .notes {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.question-row textarea {
+  margin-top: 10px;
+}
+.question-row .solution .answer {
+  padding: 0;
+  background: none;
+}
+.question-row .follow {
+  background: #f4f6fc;
+  border-left: 2px solid #9bb2fa;
+  border-radius: 0 9px 9px 0;
+}
+.filters select {
+  max-width: 100%;
+}
+@media (max-width: 580px) {
+  .question-row article {
+    padding: 5px 4px 18px;
+  }
+  .question-row .actions button {
+    font-size: 12px;
+    padding: 0 8px;
+    gap: 3px;
+  }
+  .filters select {
+    max-width: 100%;
+    width: 35%;
+  }
+}
+.topic-stages,
+.backend-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 17px;
+  align-items: center;
+}
+.topic-stages {
+  margin: 22px 0 -12px;
+}
+.backend-path {
+  margin: 16px 0 22px;
+  font-size: 14px;
+}
+.topic-stages button,
+.backend-path a {
+  color: #535d70;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  height: auto;
+  padding: 5px 0;
+  font-weight: 550;
+}
+.topic-stages button:hover,
+.backend-path a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.topic-stages button[aria-pressed="true"],
+.backend-path a[aria-current] {
+  color: #214dd8;
+  box-shadow: 0 2px #2b59e9;
+}

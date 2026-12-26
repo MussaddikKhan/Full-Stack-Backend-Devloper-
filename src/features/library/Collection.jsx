@@ -1,18 +1,5 @@
-import {
-  Link,
-  Navigate,
-  useParams,
-  useSearchParams,
-  useNavigate,
-} from "react-router-dom";
-import {
-  Search,
-  Shuffle,
-  Check,
-  ChevronRight,
-  ArrowLeft,
-  Bookmark,
-} from "lucide-react";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Search, Shuffle, ArrowLeft } from "lucide-react";
 import {
   byId,
   questions,
@@ -23,9 +10,15 @@ import {
 } from "../../data/catalog";
 import { companies, exams } from "../../data/tracks";
 import { useProgress } from "../../hooks/useProgress";
-import { courses, articleMatches, lessonFor } from "../learn/course";
+import {
+  courses,
+  articleMatches,
+  lessonFor,
+  practiceOrder,
+  stage,
+} from "../learn/course";
 import Progress from "../../components/Progress";
-import StudySession from "../study/Question";
+import Question from "../study/Question";
 
 function Profile() {
   return (
@@ -41,18 +34,34 @@ function Profile() {
   );
 }
 function Collection({ group, kind }) {
-  const { done, saved } = useProgress();
-  const navigate = useNavigate();
+  const { done, saved, toggle } = useProgress();
+
   const [params, set] = useSearchParams();
   const term = params.get("q") || "";
   const selected = params.get("type") || "";
   const subject = params.get("subject") || "";
-  const active = byId.get(params.get("open"));
-  const all = group.questions;
+  const active = params.get("open");
+  const all = kind === "topics" ? practiceOrder(group) : group.questions;
+  const focus = params.get("focus") || "";
+  const chapter = params.get("chapter") || "";
+  const course = courses.find(
+    (c) => c.id === (kind === "topics" ? group.id : subject),
+  );
   const section = params.get("section") || "";
-  const items = all.filter(
-    (q) =>
+  const chapterLesson = course?.chapters.find((l) => l.id === chapter);
+  const readFrom =
+    chapterLesson || course?.chapters.find((l) => !focus || stage(l) === focus);
+  const area = focus
+    ? all.filter((q) => {
+        const lesson = lessonFor(q.id);
+        return lesson && stage(lesson) === focus;
+      })
+    : all;
+  const items = area.filter((q) => {
+    const lesson = chapterLesson || lessonFor(q.id);
+    return (
       (!subject || q.topic === subject) &&
+      (!chapter || chapterLesson?.questions.includes(q)) &&
       (!section || q.section === section) &&
       (!selected ||
         {
@@ -61,19 +70,28 @@ function Collection({ group, kind }) {
           concept: !q.scenario,
           new: !done.includes(q.id),
         }[selected]) &&
-      matches(q, term),
-  );
+      matches({ ...q, area: lesson?.group, chapter: lesson?.name }, term)
+    );
+  });
+  function updateProgress(field, id) {
+    if (
+      (field === "done" && selected === "new") ||
+      (field === "saved" && kind === "saved")
+    )
+      open(null);
+    toggle(field, id);
+  }
   function change(key, val) {
     const next = new URLSearchParams(params);
+    if (key !== "open") next.delete("open");
+    if (key === "chapter" || key === "focus") next.delete("section");
+    if (key === "focus" || key === "subject") next.delete("chapter");
+    if (key === "subject") next.delete("focus");
     if (val) next.set(key, val);
     else next.delete(key);
     set(next, { replace: true });
   }
   function open(q) {
-    if (q?.topic === "java") {
-      navigate(lessonFor(q.id).path + "?open=" + q.id);
-      return;
-    }
     change("open", q?.id);
   }
   const parent = ["companies", "exams"].includes(kind)
@@ -81,6 +99,7 @@ function Collection({ group, kind }) {
     : "/practice";
   const label = { companies: "Companies", exams: "Exams" }[kind] || "Practice";
   const filters = kind === "scenarios";
+  const progressItems = kind === "topics" ? area : all;
   return (
     <section className="page collection">
       <Link className="back" to={parent}>
@@ -88,19 +107,13 @@ function Collection({ group, kind }) {
         {label}
       </Link>
       <div className="row heading">
-        <h2>{group.name}</h2>
-        {all.length > 0 && <Progress items={all} />}
+        <h2>{kind === "topics" && focus ? focus : group.name}</h2>
+        {progressItems.length > 0 && <Progress items={progressItems} />}
       </div>
       {kind === "resume" ? <Profile /> : <p>{group.description}</p>}
-      {kind === "topics" && (
-        <Link
-          className="learn-more"
-          to={
-            courses.find((c) => c.id === group.id)?.chapters[0]?.path ||
-            "/learn"
-          }
-        >
-          Read the {group.name} lessons →
+      {kind === "topics" && readFrom && (
+        <Link className="learn-more" to={readFrom.path}>
+          Read lesson · {readFrom.name} →
         </Link>
       )}
       {group.id === "sql" && (
@@ -112,6 +125,30 @@ function Collection({ group, kind }) {
       )}
       {all.length > 0 && (
         <>
+          {course?.chapters[0].lab && (
+            <div
+              className="topic-stages"
+              role="group"
+              aria-label="Choose a study area"
+            >
+              {[
+                "",
+                ...new Set(
+                  course.chapters
+                    .filter((l) => l.questions.some((q) => all.includes(q)))
+                    .map(stage),
+                ),
+              ].map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={focus === name}
+                  onClick={() => change("focus", name)}
+                >
+                  {name || "All"}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="filters">
             <label>
               <Search />
@@ -128,30 +165,41 @@ function Collection({ group, kind }) {
                 onChange={(e) => change("q", e.target.value)}
               />
             </label>
-            {(filters || kind === "search") && (
+            {(filters ||
+              kind === "search" ||
+              kind === "companies" ||
+              kind === "exams" ||
+              kind === "saved") && (
               <select
                 value={subject}
                 aria-label="Subject"
                 onChange={(e) => change("subject", e.target.value)}
               >
                 <option value="">All subjects</option>
-                {(filters ? topics : [...topics, projects]).map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
+                {[...topics, projects]
+                  .filter((t) => all.some((q) => q.topic === t.id))
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
               </select>
             )}
             {kind === "topics" && (
               <select
-                aria-label="Section"
-                value={section}
-                onChange={(e) => change("section", e.target.value)}
+                aria-label="Chapter"
+                value={section ? "legacy" : chapter}
+                onChange={(e) => change("chapter", e.target.value)}
               >
-                <option value="">All sections</option>
-                {[...new Set(all.map((q) => q.section))].map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
+                <option value="">All chapters</option>
+                {section && <option value="legacy">{section}</option>}
+                {course.chapters
+                  .filter((l) => !focus || stage(l) === focus)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.index + 1}. {l.name}
+                    </option>
+                  ))}
               </select>
             )}
             <select
@@ -184,13 +232,13 @@ function Collection({ group, kind }) {
             </button>
           </div>
           {kind === "search" && term.trim() && (
-            <LessonMatches term={term} subject={subject} />
+            <LessonMatches term={term} subject={subject} focus={focus} />
           )}
           <div className="row list-title">
             <strong>
               {items.length} {items.length === 1 ? "question" : "questions"}
             </strong>
-            {(term || selected || subject || section) && (
+            {(term || selected || subject || section || chapter || focus) && (
               <button onClick={() => set({}, { replace: true })}>
                 Clear filters
               </button>
@@ -198,22 +246,30 @@ function Collection({ group, kind }) {
           </div>
         </>
       )}
-      {items.map((q) => (
-        <button className="item" key={q.id} onClick={() => open(q)}>
-          <span>
-            <small>
-              {kind === "topics" ? q.section : q.subject}
-              {q.brief ? " · Design round" : q.scenario ? " · Scenario" : ""}
-            </small>
-            {q.title}
-          </span>
-          {saved.includes(q.id) && <Bookmark aria-label="Saved" />}
-          {done.includes(q.id) ? (
-            <Check aria-label="Studied" />
-          ) : (
-            <ChevronRight />
-          )}
-        </button>
+      {active && !items.some((q) => q.id === active) && (
+        <p role="status">
+          This question is outside the current list.{" "}
+          <button onClick={() => open(null)}>Dismiss</button>
+        </p>
+      )}
+      {items.map((q, i) => (
+        <Question
+          key={q.id}
+          q={q}
+          next={items[i + 1]}
+          expanded={active === q.id}
+          label={
+            kind === "topics"
+              ? chapterLesson?.name || lessonFor(q.id)?.name || q.section
+              : (lessonFor(q.id) ? stage(lessonFor(q.id)) : q.subject) +
+                (q.brief ? "" : " · " + q.section)
+          }
+          done={done.includes(q.id)}
+          saved={saved.includes(q.id)}
+          open={open}
+          lesson={chapterLesson || lessonFor(q.id)}
+          toggle={updateProgress}
+        />
       ))}
       {!items.length && (
         <p>
@@ -221,14 +277,6 @@ function Collection({ group, kind }) {
             ? "No matching questions. Try another keyword."
             : "Select the bookmark on a question to save it here."}
         </p>
-      )}
-      {active && (
-        <StudySession
-          q={active}
-          items={items}
-          close={() => open(null)}
-          open={open}
-        />
       )}
     </section>
   );
@@ -256,32 +304,21 @@ export default function Library({ kind }) {
       name: "Saved questions",
       description:
         "Your bookmarks and practice notes are stored in this browser.",
-      questions: saved.map((id) => byId.get(id)),
+      questions: saved.map((id) => byId.get(id)).filter(Boolean),
     },
   };
   const group = groups[kind];
-  const [params] = useSearchParams();
-  const id = params.get("open");
-  const lesson = lessonFor(id);
-  if (lesson?.topic === "java")
-    return <Navigate replace to={lesson.path + "?open=" + id} />;
-  if (kind === "topics" && slug === "java") {
-    if (params.get("q") || params.get("section") || params.get("type")) {
-      const query = new URLSearchParams(params);
-      query.set("subject", "java");
-      return <Navigate replace to={"/search?" + query} />;
-    }
-    return <Navigate replace to="/learn/java" />;
-  }
   return group ? (
     <Collection kind={kind} group={group} />
   ) : (
-    <Navigate to="/" replace />
+    <Navigate to={kind === "topics" ? "/practice" : "/" + kind} replace />
   );
 }
 
-function LessonMatches({ term, subject }) {
-  const results = articleMatches(term, subject);
+function LessonMatches({ term, subject, focus }) {
+  const results = articleMatches(term, subject).filter(
+    (l) => !focus || stage(l) === focus,
+  );
   if (!results.length) return null;
   return (
     <details open className="lesson-matches">

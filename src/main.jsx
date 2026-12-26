@@ -8,7 +8,8 @@ import "./styles/library.css";
 import "./styles/study.css";
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <HashRouter>
+    {/* Commit route changes before a quick filter edit can reuse the previous list. */}
+    <HashRouter useTransitions={false}>
       <ProgressProvider>
         <App />
       </ProgressProvider>

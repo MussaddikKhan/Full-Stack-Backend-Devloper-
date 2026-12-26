@@ -1,9 +1,8 @@
 import Terms from "../learn/Terms";
-import { useRef, useEffect, useState } from "react";
-import { Bookmark, X, ArrowRight, ArrowLeft, Check } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Bookmark, Check, ChevronDown, ArrowRight } from "lucide-react";
 import { useProgress } from "../../hooks/useProgress";
 import { Link } from "react-router-dom";
-import { lessonFor } from "../learn/course";
 
 const stages = [
   ["clarify", "Clarify the requirements"],
@@ -12,7 +11,7 @@ const stages = [
   ["tradeoff", "Discuss the trade-off"],
   ["test", "Test the failure cases"],
 ];
-export function Solution({ q, inline = false }) {
+export function Solution({ q }) {
   return (
     <section className="solution">
       {q.brief ? (
@@ -31,7 +30,7 @@ export function Solution({ q, inline = false }) {
           <p className="answer">
             <Terms>{q.answer}</Terms>
           </p>
-          {q.code && (inline || !predict.has(q.id)) && <pre>{q.code}</pre>}
+          {q.code && <pre>{q.code}</pre>}
         </>
       )}
       <div className="follow">
@@ -39,141 +38,106 @@ export function Solution({ q, inline = false }) {
         <h3>
           <Terms>{q.followUp}</Terms>
         </h3>
-        {inline ? (
-          <p>
-            <Terms>{q.reply}</Terms>
-          </p>
-        ) : (
-          <details>
-            <summary>Check your answer</summary>
-            <p>
-              <Terms>{q.reply}</Terms>
-            </p>
-          </details>
-        )}
+        <p>
+          <Terms>{q.reply}</Terms>
+        </p>
       </div>
-      {!inline && lessonFor(q.id) && (
-        <Link
-          className="review"
-          onClick={() => window.scrollTo(0, 0)}
-          to={lessonFor(q.id).path}
-        >
-          Review lesson · {lessonFor(q.id).name} →
-        </Link>
-      )}
     </section>
   );
 }
-const predict = new Set(["string", "streams", "pass", "static", "pool"]);
-function Notes({ id }) {
-  const { notes, note } = useProgress();
-  return (
-    <textarea
-      aria-label="Practice answer"
-      placeholder="Try answering in your own words…"
-      value={notes[id] || ""}
-      onChange={(e) => note(id, e.target.value)}
-    />
-  );
-}
-// Keep the active sequence stable while the saved or unstudied list changes.
-export default function StudySession({ q, items, close, open }) {
-  const [order] = useState(items);
-  return <Question key={q.id} q={q} items={order} close={close} open={open} />;
-}
-function Question({ q, items, close, open }) {
-  const { done, saved, toggle } = useProgress();
-  const [revealed, show] = useState(false);
-  const dialog = useRef(null);
-  const index = items.findIndex((item) => item.id === q.id);
-  const last = index < 0 || index === items.length - 1;
+
+function ExpandedAnswer({ q, next, open, lesson, toggle }) {
+  const { saved, done, notes, note } = useProgress();
+  const content = useRef(null);
   useEffect(() => {
-    const el = dialog.current;
-    el.showModal();
-    return () => el.close();
-  }, []);
-  const marked = done.includes(q.id);
+    const row = content.current.parentElement;
+    const frame = requestAnimationFrame(() => {
+      row.querySelector(".item").focus({ preventScroll: true });
+      row.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [q.id]);
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="question"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
+    <article
+      ref={content}
+      id={"solution-" + q.id}
+      aria-labelledby={"question-" + q.id}
     >
-      <div className="top">
-        <strong>{q.subject}</strong>
-        <div className="actions">
-          <button
-            className={"save " + (saved.includes(q.id) ? "on" : "")}
-            aria-pressed={saved.includes(q.id)}
-            aria-label="Save question"
-            onClick={() => toggle("saved", q.id)}
-          >
-            <Bookmark />
-          </button>
-          <button aria-label="Close" onClick={close}>
-            <X />
-          </button>
-        </div>
-      </div>
-      <article>
-        <small>
-          {q.section}
-          {index >= 0 ? " · " + (index + 1) + " of " + items.length : ""}
-        </small>
-        <h2 id="question">
-          <Terms>{q.title}</Terms>
-        </h2>
-        {q.brief && (
-          <>
-            <p>
-              <Terms>{q.brief}</Terms>
-            </p>
-            <p className="hint">
-              Start with a clarifying question. Sketch your components, trace a
-              request and explain how you would test a failure.
-            </p>
-          </>
-        )}
-        {predict.has(q.id) && <pre>{q.code}</pre>}
-        <Notes id={q.id} />
-        {revealed ? (
-          <Solution q={q} />
-        ) : (
-          <button onClick={() => show(true)}>
-            {q.brief ? "Show walkthrough" : "Show answer"}
-          </button>
-        )}
-      </article>
-      <div className="bottom actions">
-        {index > 0 && (
-          <button
-            aria-label="Previous question"
-            onClick={() => open(items[index - 1])}
-          >
-            <ArrowLeft />
-          </button>
-        )}
-        <button aria-pressed={marked} onClick={() => toggle("done", q.id)}>
-          {marked ? (
-            <>
-              <Check />
-              Studied · Undo
-            </>
-          ) : (
-            "Mark studied"
-          )}
+      {q.brief && (
+        <p>
+          <Terms>{q.brief}</Terms>
+        </p>
+      )}
+      <Solution q={q} />
+      {lesson && (
+        <Link className="review" to={lesson.path}>
+          Read lesson · {lesson.name} <ArrowRight />
+        </Link>
+      )}
+      <details className="notes">
+        <summary>{notes[q.id] ? "My notes" : "Add a note"}</summary>
+        <textarea
+          aria-label="My notes"
+          value={notes[q.id] || ""}
+          onChange={(e) => note(q.id, e.target.value)}
+        />
+      </details>
+      <div className="actions">
+        <button
+          aria-pressed={done.includes(q.id)}
+          onClick={() => toggle("done", q.id)}
+        >
+          <Check />
+          {done.includes(q.id) ? "Studied" : "Mark studied"}
         </button>
         <button
-          className="primary"
-          onClick={() => (last ? close() : open(items[index + 1]))}
+          aria-label="Save question"
+          aria-pressed={saved.includes(q.id)}
+          onClick={() => toggle("saved", q.id)}
         >
-          {last ? "Finish" : "Next question"}
-          <ArrowRight />
+          <Bookmark />
+        </button>
+        <button className="primary" onClick={() => open(next)}>
+          {next ? "Next question" : "Finish"}
+          {next && <ArrowRight />}
         </button>
       </div>
-    </dialog>
+    </article>
+  );
+}
+
+export default function Question({
+  q,
+  label,
+  saved,
+  done,
+  expanded,
+  lesson,
+  toggle,
+  open,
+  next,
+}) {
+  return (
+    <div className="question-row">
+      <button
+        id={"question-" + q.id}
+        className="item"
+        aria-expanded={expanded}
+        aria-controls={expanded ? "solution-" + q.id : undefined}
+        onClick={() => open(expanded ? null : q)}
+      >
+        <span>
+          <small>
+            {label}
+            {q.brief ? " · Design round" : q.scenario ? " · Scenario" : ""}
+          </small>
+          {q.title}
+        </span>
+        {saved && <Bookmark aria-label="Saved" />}
+        {done && <Check aria-label="Studied" />}
+        <ChevronDown />
+      </button>
+      {expanded && <ExpandedAnswer {...{ q, next, open, lesson, toggle }} />}
+    </div>
   );
 }

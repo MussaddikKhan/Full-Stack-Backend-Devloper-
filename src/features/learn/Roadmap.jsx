@@ -83,7 +83,7 @@ export default function Roadmap({ course, lesson, read, close }) {
       {c.name}
     </Link>
   );
-  if (course.id !== "java")
+  if (!course.chapters[0]?.group)
     return (
       <div className="chapter-list" ref={tree}>
         {course.chapters.map(item)}
@@ -96,7 +96,7 @@ export default function Roadmap({ course, lesson, read, close }) {
         <input
           type="search"
           placeholder="Find a topic"
-          aria-label="Find a Java topic"
+          aria-label={"Find a topic in " + course.name}
           value={filter}
           onChange={(e) => search(e.target.value)}
         />

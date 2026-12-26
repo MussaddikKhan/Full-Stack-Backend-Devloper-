@@ -7,10 +7,7 @@ import Waiting from "./figures/Waiting";
 import "../../styles/figures.css";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import Prism from "prismjs";
-import "prismjs/components/prism-java";
-import "prismjs/components/prism-sql";
-import "prismjs/components/prism-bash";
+import HighlightedCode from "./HighlightedCode";
 import { useState, createContext, useContext } from "react";
 import { javaRuntime } from "../../data/javaRuntime";
 import ParserTrace from "./ParserTrace";
@@ -32,6 +29,7 @@ function Code({ children }) {
   if (lang === "parser") return <ParserTrace />;
   if (lang === "slots") return <Slots />;
   const file =
+    lesson.topic === "java" &&
     lang === "java" &&
     text.includes("static void main(") &&
     text.match(/^(?:public )?class (\w+) /m)?.[1];
@@ -46,7 +44,6 @@ function Code({ children }) {
     }
     setTimeout(() => setStatus("Copy"), 1900);
   }
-  const grammar = Prism.languages[lang === "java-files" ? "java" : lang];
   const runtime = file && javaRuntime(lesson, file + ".java");
   return (
     <div
@@ -78,17 +75,7 @@ function Code({ children }) {
           {status}
         </button>
       </div>
-      <pre>
-        {grammar ? (
-          <code
-            dangerouslySetInnerHTML={{
-              __html: Prism.highlight(text, grammar, lang),
-            }}
-          />
-        ) : (
-          <code>{text}</code>
-        )}
-      </pre>
+      <HighlightedCode text={text} lang={lang} />
       {file && (
         <div className="run-line">
           Run in the download folder · JDK {runtime.jdk}+

@@ -51,7 +51,7 @@ export default function Solved({ lesson }) {
               <Terms>{q.brief}</Terms>
             </p>
           )}
-          <Solution q={q} inline />
+          <Solution q={q} />
           {notes[q.id] && (
             <details>
               <summary>My previous notes</summary>

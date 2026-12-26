@@ -1,9 +1,11 @@
 export default {
+  lab: "SecurityTest#ownership",
+  group: "Spring Security",
   topic: "spring",
   id: "security",
   name: "Security & testing",
   title: "Who may read a wallet balance?",
-  related: ["jwt", "owner", "cors", "securitychain", "testing", "testcase"],
+  related: ["private-export"],
   drills: [
     {
       id: "security-1",

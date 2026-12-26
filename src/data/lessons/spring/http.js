@@ -1,18 +1,11 @@
 export default {
+  lab: "LoanTest#blankNameIsRejectedBeforeWriting",
+  group: "Spring MVC",
   topic: "spring",
   id: "http",
   name: "REST & validation",
   title: "Follow a request through Spring MVC",
-  related: [
-    "request",
-    "rest",
-    "methods",
-    "validation",
-    "binding",
-    "filter",
-    "versions",
-    "etag",
-  ],
+  related: ["rest", "methods"],
   drills: [
     {
       id: "http-1",

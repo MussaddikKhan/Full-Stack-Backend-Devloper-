@@ -3,9 +3,10 @@ export default [
     id: "finder",
     section: "Repository decisions",
     scenario: true,
-    title: "When do you choose findById instead of getReferenceById?",
+    title:
+      "When do you choose books.findById(id) instead of books.getReferenceById(id)?",
     answer:
-      "findById lets me handle absence as an Optional. getReferenceById can create a reference useful when wiring an association by ID without first loading the entire target.",
+      "I use books.findById(id) when I need to check if the book exists. I get an Optional that can be empty. If I already know the book exists and only need a relationship for a new loan, books.getReferenceById(id) can give me a reference without reading every column first.",
     followUp: "Does getting a reference validate that the row exists?",
     reply:
       "No. A missing row may fail when the proxy is initialized or when a foreign key is checked. Use an explicit lookup if the caller needs a clear not-found response.",

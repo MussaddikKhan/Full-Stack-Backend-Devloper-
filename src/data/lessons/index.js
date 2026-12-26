@@ -1,13 +1,6 @@
 import { javaRoadmap } from "./java/roadmap.js";
-import spring_container from "./spring/container.js";
-import spring_http from "./spring/http.js";
-import spring_security from "./spring/security.js";
-import spring_reliability from "./spring/reliability.js";
-import spring_workshop from "./spring/workshop.js";
-import jpa_mapping from "./jpa/mapping.js";
-import jpa_relations from "./jpa/relations.js";
-import jpa_fetching from "./jpa/fetching.js";
-import jpa_transactions from "./jpa/transactions.js";
+import { springRoadmap } from "./spring/roadmap.js";
+import { jpaRoadmap } from "./jpa/roadmap.js";
 import sql_tables from "./sql/tables.js";
 import sql_joins from "./sql/joins.js";
 import sql_reports from "./sql/reports.js";
@@ -22,15 +15,8 @@ import ai_retrieval from "./ai/retrieval.js";
 import ai_tools from "./ai/tools.js";
 export const lessons = [
   ...javaRoadmap,
-  spring_container,
-  spring_http,
-  spring_security,
-  spring_reliability,
-  spring_workshop,
-  jpa_mapping,
-  jpa_relations,
-  jpa_fetching,
-  jpa_transactions,
+  ...springRoadmap,
+  ...jpaRoadmap,
   sql_tables,
   sql_joins,
   sql_reports,

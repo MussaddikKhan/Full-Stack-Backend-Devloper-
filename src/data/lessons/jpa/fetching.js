@@ -1,19 +1,23 @@
 export default {
+  lab: "PersistenceTest#queryCount",
+  group: "Hibernate internals",
   topic: "jpa",
   id: "fetching",
   name: "Queries & performance",
   title: "Diagnosing a slow catalog page",
-  related: [
-    "fetch",
-    "nplus",
-    "lazy",
-    "jpql",
-    "search",
-    "pages",
-    "graph",
-    "catalog-api",
-  ],
+  related: ["summary-page"],
   drills: [
+    {
+      id: "fetching-3",
+      section: "Queries & performance",
+      title: "Why did a database index barely help a page issuing 76 queries?",
+      scenario: true,
+      answer:
+        "An index can speed up one lookup while leaving 76 network round trips intact. Count requests to the database and measure the total time spent waiting for results before tuning one statement.",
+      followUp: "How do I verify a new fetch plan?",
+      reply:
+        "Keep the same page data. Measure statement count and transferred rows, and assert the same totals and ordering. A single huge join can still move more data than a few small queries.",
+    },
     {
       id: "fetching-1",
       section: "Queries & performance",

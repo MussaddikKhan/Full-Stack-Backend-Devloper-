@@ -1,7 +1,7 @@
 import Solved from "./Solved";
 import Checkpoint from "./Checkpoint";
 import { useEffect, useState, lazy, Suspense } from "react";
-import { Link, useParams, Navigate } from "react-router-dom";
+import { Link, useParams, useSearchParams, Navigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowLeft,
@@ -9,13 +9,13 @@ import {
   Clock3,
   MessagesSquare,
   Check,
-  Download,
   FileCode2,
   BookOpen,
 } from "lucide-react";
-import { chapters, courses } from "./course";
+import { chapters, courses, backendPath, stage, lessonFor } from "./course";
 import Syllabus from "./Syllabus";
 import "../../styles/reader.css";
+const SpringLab = lazy(() => import("./SpringLab"));
 const Prose = lazy(() => import("./Prose"));
 const key = "prepare-reading";
 function readingState() {
@@ -60,11 +60,15 @@ function Outline({ lesson, go }) {
 }
 export default function Reader() {
   const { subject, chapter } = useParams();
+  const [params] = useSearchParams();
+  const target = params.get("open");
   const [history, setHistory] = useState(readingState);
   const { read = [] } = history;
   const [unavailable, warn] = useState(false);
   const course = courses.find((c) => c.id === subject);
-  const lesson = course?.chapters.find((l) => l.id === chapter);
+  const lesson = chapter
+    ? course?.chapters.find((l) => l.id === chapter)
+    : undefined;
   useEffect(() => {
     if (lesson) setHistory((h) => ({ ...h, last: lesson.id }));
   }, [lesson]);
@@ -75,6 +79,14 @@ export default function Reader() {
       warn(true);
     }
   }, [history]);
+  // Bookmarks from older editions may refer to an answer that moved chapters.
+  const destination = lessonFor(target);
+  if (
+    destination &&
+    destination.topic === subject &&
+    !lesson?.questions.some((q) => q.id === target)
+  )
+    return <Navigate replace to={destination.path + "?" + params} />;
   if (!lesson)
     return (
       <Navigate
@@ -82,7 +94,7 @@ export default function Reader() {
         to={
           (
             course?.chapters[0] ||
-            chapters.find((l) => l.id === history.last) ||
+            (!subject && chapters.find((l) => l.id === history.last)) ||
             chapters[0]
           ).path
         }
@@ -131,6 +143,23 @@ export default function Reader() {
             </>
           )}
         </div>
+        {lesson.lab && (
+          <div
+            className="backend-path"
+            role="group"
+            aria-label="Spring learning order"
+          >
+            {backendPath.map(({ name, path }, index) => (
+              <Link
+                key={name}
+                aria-current={stage(lesson) === name ? "step" : undefined}
+                to={path}
+              >
+                {index + 1}. {name}
+              </Link>
+            ))}
+          </div>
+        )}
         <h1>{lesson.title}</h1>
         <div className="byline">
           <span>
@@ -141,15 +170,17 @@ export default function Reader() {
             <MessagesSquare />
             {lesson.questions.length} answers
           </button>
-          {course.id === "java" && codeSection >= 0 && (
+          {(lesson.lab || (course.id === "java" && codeSection >= 0)) && (
             <button
               className="jump-code"
               onClick={() =>
-                document.querySelector(".paper .program")?.scrollIntoView()
+                document
+                  .querySelector(".paper .program, .spring-lab")
+                  ?.scrollIntoView()
               }
             >
               <FileCode2 />
-              Code
+              {lesson.lab ? "Run lab" : "Code"}
             </button>
           )}
           <button
@@ -170,27 +201,13 @@ export default function Reader() {
           <div className="lead">
             <Prose text={lesson.intro} />
           </div>
-          {lesson.id === "workshop" && (
-            <a
-              className="button download-lab"
-              href="./library-api.zip"
-              download="library-api.zip"
-            >
-              <Download />
-              Download Spring Boot lab
-            </a>
-          )}
-          {lesson.topic === "jpa" && (
-            <Link className="learn-more" to="/learn/spring/workshop">
-              Try it in the library API lab →
-            </Link>
-          )}
           {lesson.parts.map((part) => (
             <section key={part.heading} className="lesson-part">
               <h2>{part.heading}</h2>
               <Prose text={part.text} lesson={lesson} />
             </section>
           ))}
+          {lesson.lab && <SpringLab key={lesson.lab} test={lesson.lab} />}
           <Solved lesson={lesson} />
         </Suspense>
         <Checkpoint lesson={lesson} />
@@ -201,7 +218,10 @@ export default function Reader() {
           </button>
           {next && (
             <Link className="button primary" to={next.path}>
-              Next lesson <ArrowRight />
+              {lesson.lab && stage(next) !== stage(lesson)
+                ? "Next · " + stage(next)
+                : "Next lesson"}{" "}
+              <ArrowRight />
             </Link>
           )}
         </div>

@@ -1,9 +1,11 @@
 export default {
+  lab: "PersistenceTest#orphanRemoval",
+  group: "JPA associations",
   topic: "jpa",
   id: "relations",
   name: "Associations & ownership",
   title: "Model a library using relationships",
-  related: ["relation", "cascade", "joinentity", "derived"],
+  related: ["relation", "joinentity"],
   drills: [
     {
       id: "relations-1",

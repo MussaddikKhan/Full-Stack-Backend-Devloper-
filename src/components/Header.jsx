@@ -1,4 +1,4 @@
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { Search, Bookmark } from "lucide-react";
 import { useEffect } from "react";
 const pages = [
@@ -11,6 +11,7 @@ const pages = [
 ];
 export default function Header() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   useEffect(() => {
     function search(e) {
       if (
@@ -35,7 +36,16 @@ export default function Header() {
         </Link>
         <nav>
           {pages.map(([to, label]) => (
-            <NavLink to={to} key={to}>
+            <NavLink
+              to={to}
+              key={to}
+              className={({ isActive }) =>
+                isActive ||
+                (to === "/practice" && pathname.startsWith("/topics/"))
+                  ? "active"
+                  : undefined
+              }
+            >
               {label === "Saved" && <Bookmark />}
               {label}
             </NavLink>

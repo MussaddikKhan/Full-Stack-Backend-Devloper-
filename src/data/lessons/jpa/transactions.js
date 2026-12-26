@@ -1,26 +1,17 @@
 export default {
+  lab: "LoanTest#onlyOneConcurrentRequestWins",
+  group: "JPA transactions",
   topic: "jpa",
   id: "transactions",
   name: "Transactions & locking",
   title: "What a transaction really guarantees",
-  related: [
-    "transaction",
-    "dirty",
-    "selfcall",
-    "propagate",
-    "version",
-    "lock",
-    "bulk",
-    "batch",
-    "readonly",
-    "loan-service",
-  ],
+  related: ["transaction", "loan-service"],
   drills: [
     {
       id: "transactions-1",
       section: "Transactions & locking",
       title:
-        "Does saveAndFlush guarantee that another transaction can see the change?",
+        "Does books.saveAndFlush(book) guarantee that another transaction can see the change?",
       answer:
         "It requests synchronization with the database. If an outer transaction remains open, its writes may still be uncommitted and invisible to another reader.",
       followUp: "What test would distinguish the two?",

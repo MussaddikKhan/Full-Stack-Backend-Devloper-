@@ -16,6 +16,7 @@ import {
 import { topics, core, rounds } from "../../data/catalog";
 import { companies, exams } from "../../data/tracks";
 import { useProgress } from "../../hooks/useProgress";
+import { practiceOrder } from "../learn/course";
 import Progress from "../../components/Progress";
 
 const symbols = [Coffee, Leaf, Boxes, BrainCircuit, Workflow, Database];
@@ -64,7 +65,7 @@ export function Tracks({ exam }) {
 }
 export function Home() {
   const { done } = useProgress();
-  const next = core.find((q) => !done.includes(q.id));
+  const next = topics.flatMap(practiceOrder).find((q) => !done.includes(q.id));
   const tried = core.some((q) => done.includes(q.id));
   const featured = rounds.find((q) => !done.includes(q.id)) || rounds[0];
   return (
@@ -79,9 +80,8 @@ export function Home() {
             Practice <em>room</em>
           </h1>
           <p>
-            Rehearse your answers, work through a failure
-            <br className="wide" /> and explain your decisions in your own
-            words.
+            Choose a topic below. Open a question for the solution and
+            follow-up, then mark it studied.
           </p>
           <div className="actions">
             <Link
@@ -96,8 +96,8 @@ export function Home() {
               {!next
                 ? "Review questions"
                 : tried
-                  ? "Continue practice"
-                  : "Start practice"}
+                  ? "Continue · " + next.subject
+                  : "Start · " + next.subject}
               <ArrowRight />
             </Link>
             <Link
@@ -105,7 +105,7 @@ export function Home() {
               to={"/scenarios?type=round&open=" + featured.id}
             >
               <Workflow />
-              Try a scenario
+              Try a design round
             </Link>
           </div>
         </div>

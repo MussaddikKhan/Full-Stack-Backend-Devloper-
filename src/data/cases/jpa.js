@@ -34,4 +34,22 @@ export default [
     reply:
       "It forces unrelated endpoints to load more data and still allows extra selects. This screen needs a deliberate query plan.",
   },
+  {
+    id: "summary-page",
+    title:
+      "Design a dashboard showing active loans and unpaid fines without multiplying totals.",
+    brief:
+      "A member has two open loans and three fines. Joining both collections produces six rows and a total that is too high.",
+    clarify:
+      "Do fines belong to the member or a specific loan? Here they belong to the member. The page needs counts and sums, not full loan records.",
+    design:
+      "Page member IDs in stable order. Fetch the open loan count grouped by member and the unpaid fine sum grouped by member in separate queries. Return a summary DTO with member ID, count and money in minor units.",
+    flow: "Use the page IDs as bound inputs to each grouped query. Build two lookup maps, then assemble summaries in the original member order. Missing groups become zero where the domain allows it.",
+    tradeoff:
+      "Three small queries avoid a large join. Another option is database-side pre-aggregation. If values must describe one exact point in time, use an appropriate consistent snapshot.",
+    test: "Seed two loans and fines of 10, 10 and 20. Assert a count of 2 and total of 40, alongside a member with no loans or fines. Verify statement count does not grow per member.",
+    followUp: "Would SUM(DISTINCT amount) fix the money total?",
+    reply:
+      "No. Two genuine fines can have the same amount. Distinct amounts would discard a real charge. Aggregate at the fine or member level before combining results.",
+  },
 ];

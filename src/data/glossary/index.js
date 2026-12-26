@@ -1,3 +1,9 @@
+import {
+  annotations,
+  springTypes,
+  springTerms,
+  springMethods,
+} from "./spring.js";
 import concepts from "./concepts.js";
 import { types, interfaces, methods } from "./java.js";
 
@@ -7,6 +13,10 @@ for (const [kind, entries] of [
   ["Java interface", interfaces],
   ["Method", methods],
   ["Concept", concepts],
+  ["Annotation", annotations],
+  ["Framework type", springTypes],
+  ["Method", springMethods],
+  ["Concept", springTerms],
 ]) {
   for (const [term, meaning] of Object.entries(entries))
     glossary.set(term, { kind, meaning });

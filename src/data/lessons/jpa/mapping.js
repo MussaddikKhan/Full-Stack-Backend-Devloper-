@@ -1,19 +1,11 @@
 export default {
+  lab: "PersistenceTest#identityAndMerge",
+  group: "JPA fundamentals",
   topic: "jpa",
   id: "mapping",
   name: "JPA & Hibernate basics",
   title: "From a Java object to a database row",
-  related: [
-    "provider",
-    "entity",
-    "lifecycle",
-    "merge",
-    "value",
-    "cache",
-    "finder",
-    "inheritance",
-    "enum",
-  ],
+  related: ["provider", "entity"],
   drills: [
     {
       id: "mapping-1",
@@ -29,9 +21,9 @@ export default {
       id: "mapping-2",
       section: "JPA & Hibernate basics",
       scenario: true,
-      title: "Why can a repository save call run a SELECT before an INSERT?",
+      title: "Why can books.save(book) run a SELECT before an INSERT?",
       answer:
-        "Spring Data may treat an entity with a preassigned ID as existing and use merge. The provider may look for existing state first.",
+        "Spring Data may treat an entity with a preassigned ID as existing and use em.merge(book). The provider may look for existing state first.",
       followUp: "What would you inspect?",
       reply:
         "Check the entity’s ID assignment, nullable version and new-state detection. Measure actual SQL instead of assuming a particular statement count.",
@@ -84,7 +76,7 @@ class Book {
 
 This sketch uses \`jakarta.persistence\` imports. The ID represents database identity. The provider needs a suitable no-argument constructor to create instances when loading rows. The annotations describe how the class maps to a table. In a real deployment explicit migrations should create the actual constraints.
 
-A Java object with no persistent identity yet is **new**. Calling persist within a transaction makes it managed. The provider may insert now or later, depending partly on how the ID is generated. A managed instance has a relationship with a **persistence context**, which tracks entities for a unit of work.
+A Java object with no persistent identity yet is **new**. Calling \`em.persist(book)\` within a transaction makes it managed. The provider may insert now or later, depending partly on how the ID is generated. A managed instance has a relationship with a **persistence context**, which tracks entities for a unit of work.
 
 ## Walk a change through the context
 

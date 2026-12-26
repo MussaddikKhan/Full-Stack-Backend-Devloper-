@@ -3,7 +3,7 @@ Aura++
 
 ## Prepare · Java Interviews
 
-Prepare is a React learning site for Java backend interviews. It contains 121 lessons across six subjects. The Core Java roadmap has 100 articles, 557 distinct solved questions with follow-ups (including 189 scenarios), 100 runnable Java files and one explained multiple-choice question per lesson. Across all subjects there are 764 technical questions and eight project prompts.
+Prepare is a React learning site for Java backend interviews. It contains 153 lessons across six subjects. The Core Java roadmap has 100 articles, 557 distinct solved questions with follow-ups (including 189 scenarios), 100 runnable Java files and one explained multiple-choice question per lesson. Across all subjects there are 872 technical questions and eight project prompts.
 
 ### Read Core Java
 
@@ -16,7 +16,26 @@ Each chapter starts with a concrete example. Select a dotted term for an explana
 5. **All 100 Java programs** downloads a ZIP with the lesson order, run commands and expected results. The website runs without Java installed. For the downloaded programs, 97 run with a full JDK 17 or later alone. The two database examples also need [h2-2.3.232.jar](https://repo.maven.apache.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar) in the same folder. The ScopedValue program requires JDK 25 or later. Each example shows its own command.
 6. Follow **JDBC → JDBC batches & savepoints** to recover from duplicate orders. In **Networking → Payment retries & timeouts**, change the key or amount and see how a lost reply can lead to a duplicate charge. The local socket and HTTP labs use loopback only.
 
-Core Java questions open within the article, including links from search, company tracks, scenarios and old bookmarks. Existing notes are available beneath the corresponding answer. Every Learn article includes solved answers and follow-ups before the self-check. Separate practice sessions for the other subjects still support notes and answer reveal. These materials teach common interview topics. No question list can predict every interview.
+### Learn Spring from the beginning
+
+Choose **Learn → Spring Boot → Spring Core → Start with plain Java**. Follow **Next lesson** through these five stages. The links at the top of each chapter also let you move directly between stages. JPA and Hibernate share the JPA & Hibernate subject. Security has a separate branch within Spring Boot.
+
+| Stage | Lessons | Solved questions | Starting problem |
+| --- | ---: | ---: | --- |
+| Spring Core | 7 | 30 | Who creates the catalog for a library desk? |
+| Spring Boot and MVC | 12 | 64 | What happens between startup, an HTTP request and the response? |
+| JPA | 10 | 49 | Which object represents a row and when does an edit reach the database? |
+| Hibernate | 5 | 25 | Why does listing three shelves take four SQL statements? |
+| Spring Security | 7 | 30 | Who is signed in and which record may that person read? |
+
+Each of the 41 lessons includes solved questions, follow-ups and an explained self-check. **Run lab** shows an actual test from the [lab project](labs/library-api/README.md), its Maven command and the full source. Several lessons share a test to examine different parts of the same behavior. Run all 35 tests with a full JDK 17 or 21 and Maven 3.9.
+
+```sh
+cd labs/library-api
+mvn test
+```
+
+The example targets Spring Boot 3.5.11 and Jakarta Persistence. The local loan server uses temporary H2 data. Security examples use separate test contexts with simulated requests and synthetic claims. They do not add login to the running loan server.
 
 ### Other study options
 
@@ -38,7 +57,9 @@ Open the address printed by Vite. A browser stores progress, bookmarks and notes
 
 ### Practise
 
-- Choose **Scenarios → Design rounds**. Try the wallet transfer, library checkout or policy assistant. Start with one clarifying question and draw the request flow before revealing the walkthrough.
+Open a question to read the answer and follow-up in place. **Next question** stays within the filtered results. Use **Read lesson** for the full article and Back to return. This works in subject lists, scenarios, company sets, exams, saved items and search. Existing bookmarks and notes still use the same question IDs. Use the subject, study area and chapter filters to narrow a large list.
+
+- Choose **Scenarios → Design rounds**. Try the wallet transfer, library checkout or policy assistant. Start with one clarifying question and draw the request flow before comparing it to the walkthrough. The Spring examples cover delivery policies, returning a copy, report jobs, private downloads and paginated summaries.
 - Use **Practice** to pick a subject and **Search** to filter questions by subject and type. Press `/` to search. Use **Saved** to review bookmarks.
 - In SQL, download [practice.sql](public/practice.sql) and run it once in a fresh PostgreSQL database. The header explains the parameters used in the examples. Several exercises change the sample data.
 - [Templates.java](src/data/Templates.java) contains eight compact Java templates. DSA exercises are excluded from the main study plan.
@@ -54,7 +75,7 @@ npm run offline
 npm run preview
 ```
 
-The Node tests check question identity, progress migration, the roadmap and the archive. With a full JDK 17 or newer, `npm run test:java` compiles available programs for their stated release, runs each in a fresh JVM, checks the output and writes `offline/Core-Java.zip`. Missing prerequisites are reported as skips. To require all examples, use JDK 25 and run `npm run test:java -- --all`. Put the H2 driver in the project root or the local Maven cache, or set `H2_JAR` to its file path. The heap pollution lesson intentionally produces an unchecked warning. A runtime containing the Java compiler module but missing javac and ct.sym can run `npm run test:java -- --compact-jdk` to check source and target level 17 against its own libraries. PGlite runs the SQL examples against the downloadable practice dataset. To check the Java templates with a JDK, run the following in the repository root.
+The Node tests check question identity, progress migration, study order, lab commands, question destinations and the archives. With a full JDK 17 or newer, `npm run test:java` compiles available programs for their stated release, runs each in a fresh JVM, checks the output and writes `offline/Core-Java.zip`. Missing prerequisites are reported as skips. To require all examples, use JDK 25 and run `npm run test:java -- --all`. Put the H2 driver in the project root or the local Maven cache, or set `H2_JAR` to its file path. The heap pollution lesson intentionally produces an unchecked warning. A runtime containing the Java compiler module but missing javac and ct.sym can run `npm run test:java -- --compact-jdk` to check source and target level 17 against its own libraries. PGlite runs the SQL examples against the downloadable practice dataset. To check the Java templates with a JDK, run the following in the repository root.
 
 ```sh
 mkdir -p /tmp/prepare-tests
@@ -63,6 +84,8 @@ java -ea -cp /tmp/prepare-tests TemplatesTest
 ```
 
 The offline command packages the lessons, fonts, templates and downloadable labs into `offline/Prepare.html`. Open this file with a modern browser. Progress storage for local files depends on browser settings. Running the Spring lab separately requires Maven and a JDK, with internet access to fetch dependencies on first use.
+
+For an optional desktop and mobile navigation check, install Python Playwright and its Chromium browser, then run `python tests/navigation.py` after `npm run offline`. Set `CHROMIUM_PATH` to use an existing Chromium binary. The check supplies the generated HTML in memory, blocks network access and verifies the embedded lab download.
 
 Serve the contents of `dist/` over HTTP. Relative asset paths and hash routing support static hosting under a subdirectory.
 
@@ -80,4 +103,4 @@ Serve the contents of `dist/` over HTTP. Relative asset paths and hash routing s
 
 ### Reading
 
-Background material for the original exercises includes selected topics from [books-2](https://github.com/dfparker2002/books-2), [Java interview Q&A in English](https://github.com/ViacheslavChernyshov/java-interview-questions-and-answers/tree/master/eng), [Java full-stack interview kit](https://github.com/Venkatesh-Bharath/java-fullstack-interview-kit) and [Spring AI 1.0](https://github.com/spring-projects/spring-ai/tree/v1.0.0/spring-ai-docs/src/main/antora/modules/ROOT/pages/api). Additional topic references for Core Java were *Top 1000 Java Interview Question & Answers* and *Java Programming Interviews Exposed*. The lessons, questions and walkthroughs are included in the site. The reference PDFs are excluded from the project and downloads. These external sources are optional.
+Background material for the original exercises includes selected topics from [books-2](https://github.com/dfparker2002/books-2), [Java interview Q&A in English](https://github.com/ViacheslavChernyshov/java-interview-questions-and-answers/tree/master/eng), [Java full-stack interview kit](https://github.com/Venkatesh-Bharath/java-fullstack-interview-kit) and [Spring AI 1.0](https://github.com/spring-projects/spring-ai/tree/v1.0.0/spring-ai-docs/src/main/antora/modules/ROOT/pages/api). Additional topic references for Core Java were *Top 1000 Java Interview Question & Answers* and *Java Programming Interviews Exposed*. Additional references for the Spring path include selected sections of *Spring 5 Recipes* (4th edition), *Pro Spring Boot* and *Hibernate Tips*. The OCA Java SE 8 study guide provided background on Java fundamentals. The examples use current project dependencies and Jakarta names where older material uses javax. The lessons, questions and walkthroughs are included in the site. The reference PDFs are excluded from the project and downloads. These external sources are optional.
