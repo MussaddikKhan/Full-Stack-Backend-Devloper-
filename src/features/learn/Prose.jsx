@@ -1,3 +1,4 @@
+import PaymentRetry from "./figures/PaymentRetry";
 import Terms, { InlineCode } from "./Terms";
 import { Unpack, Sequence } from "./figures/Walkthrough";
 import SeatClaim from "./figures/SeatClaim";
@@ -10,17 +11,21 @@ import Prism from "prismjs";
 import "prismjs/components/prism-java";
 import "prismjs/components/prism-sql";
 import "prismjs/components/prism-bash";
-import { useState } from "react";
+import { useState, createContext, useContext } from "react";
+import { javaRuntime } from "../../data/javaRuntime";
 import ParserTrace from "./ParserTrace";
 import Slots from "./Slots";
 import { Copy, Download, Check } from "lucide-react";
 import { Flow, Race } from "./Diagrams";
+const Lesson = createContext({});
 function Code({ children }) {
+  const lesson = useContext(Lesson);
   const lang = children.props.className?.replace("language-", "");
   const text = String(children.props.children ?? "").trimEnd();
   const [status, setStatus] = useState("Copy");
   if (lang === "unpack") return <Unpack text={text} />;
   if (lang === "sequence") return <Sequence text={text} />;
+  if (lang === "retry") return <PaymentRetry />;
   if (lang === "booking") return <SeatClaim />;
   if (lang === "counter") return <Counter />;
   if (lang === "waiting") return <Waiting thread={text === "thread"} />;
@@ -41,7 +46,8 @@ function Code({ children }) {
     }
     setTimeout(() => setStatus("Copy"), 1900);
   }
-  const grammar = Prism.languages[lang];
+  const grammar = Prism.languages[lang === "java-files" ? "java" : lang];
+  const runtime = file && javaRuntime(lesson, file + ".java");
   return (
     <div
       className={
@@ -85,9 +91,11 @@ function Code({ children }) {
       </pre>
       {file && (
         <div className="run-line">
-          Run in the download folder · JDK 17+
+          Run in the download folder · JDK {runtime.jdk}+
+          {runtime.driver &&
+            " · Place " + runtime.driver + " beside the source file"}
           <br />
-          <strong>java {file}.java</strong>
+          <strong>{runtime.command}</strong>
         </div>
       )}
     </div>
@@ -122,10 +130,12 @@ const components = {
     </div>
   ),
 };
-export default function Prose({ text }) {
+export default function Prose({ text, lesson = {} }) {
   return (
-    <Markdown remarkPlugins={[remarkGfm]} components={components}>
-      {text}
-    </Markdown>
+    <Lesson.Provider value={lesson}>
+      <Markdown remarkPlugins={[remarkGfm]} components={components}>
+        {text}
+      </Markdown>
+    </Lesson.Provider>
   );
 }

@@ -30,9 +30,17 @@ export default function Roadmap({ course, lesson, read, close }) {
   const [filter, search] = useState("");
   const tree = useRef(null);
   const term = filter.trim().toLowerCase();
-  const shown = course.chapters.filter((c) =>
-    [c.group, c.branch, c.name, c.title].join(" ").toLowerCase().includes(term),
-  );
+  const shown = term
+    ? course.chapters.filter((c) => {
+        const title = [c.group, c.branch, c.name, c.title]
+          .join(" ")
+          .toLowerCase();
+        return (
+          title.includes(term) ||
+          (term.length >= 4 && c.body.toLowerCase().includes(term))
+        );
+      })
+    : course.chapters;
   useLayoutEffect(() => {
     const el = tree.current;
     const frame = requestAnimationFrame(() => {

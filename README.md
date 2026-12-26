@@ -3,7 +3,7 @@ Aura++
 
 ## Prepare · Java Interviews
 
-Prepare is a React learning site for Java backend interviews. It contains 91 lessons across six subjects. The Core Java roadmap has 70 articles, 407 distinct solved questions with follow-ups (including 124 scenarios), 70 runnable Java files and one explained multiple-choice question per lesson. Across all subjects there are 614 technical questions and eight project prompts.
+Prepare is a React learning site for Java backend interviews. It contains 121 lessons across six subjects. The Core Java roadmap has 100 articles, 557 distinct solved questions with follow-ups (including 189 scenarios), 100 runnable Java files and one explained multiple-choice question per lesson. Across all subjects there are 764 technical questions and eight project prompts.
 
 ### Read Core Java
 
@@ -13,7 +13,8 @@ Each chapter starts with a concrete example. Select a dotted term for an explana
 2. Step through the ArrayList slots, download `PageResults.java`, and run `java PageResults.java` from the download folder with JDK 17 or later. Insert `ids.set(0, 10);` before the first add to reproduce a bounds failure. Compare the size with the index.
 3. In **Exceptions & debugging → Stack traces & breakpoints**, follow the import failure, switch on `strip()` and change the input. The browser walkthrough uses four preset inputs. Run the downloadable source locally to test your own edits.
 4. In **Concurrency**, reproduce a lost update, compare it with an atomic increment and inspect a blocked worker. The virtual thread variation in **Modern Java** needs JDK 21. The original downloadable example uses a Java 17 executor.
-5. **All 70 Java programs** downloads a ZIP with the lesson order, run commands and expected results. Individual code excerpts in the articles focus on the surrounding explanation. The blocks with a filename and download button are self-contained.
+5. **All 100 Java programs** downloads a ZIP with the lesson order, run commands and expected results. The website runs without Java installed. For the downloaded programs, 97 run with a full JDK 17 or later alone. The two database examples also need [h2-2.3.232.jar](https://repo.maven.apache.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar) in the same folder. The ScopedValue program requires JDK 25 or later. Each example shows its own command.
+6. Follow **JDBC → JDBC batches & savepoints** to recover from duplicate orders. In **Networking → Payment retries & timeouts**, change the key or amount and see how a lost reply can lead to a duplicate charge. The local socket and HTTP labs use loopback only.
 
 Core Java questions open within the article, including links from search, company tracks, scenarios and old bookmarks. Existing notes are available beneath the corresponding answer. Every Learn article includes solved answers and follow-ups before the self-check. Separate practice sessions for the other subjects still support notes and answer reveal. These materials teach common interview topics. No question list can predict every interview.
 
@@ -53,7 +54,7 @@ npm run offline
 npm run preview
 ```
 
-The Node tests check question identity, progress migration, the roadmap and the archive. With a full JDK 17 or newer, `npm run test:java` compiles the programs with `--release 17`, runs each in a fresh JVM, checks the output and writes `offline/Core-Java.zip`. A runtime containing the Java compiler module but missing javac and ct.sym can run `npm run test:java -- --compact-jdk` to check source and target level 17 against its own libraries. PGlite runs the SQL examples against the downloadable practice dataset. To check the Java templates with a JDK, run the following in the repository root.
+The Node tests check question identity, progress migration, the roadmap and the archive. With a full JDK 17 or newer, `npm run test:java` compiles available programs for their stated release, runs each in a fresh JVM, checks the output and writes `offline/Core-Java.zip`. Missing prerequisites are reported as skips. To require all examples, use JDK 25 and run `npm run test:java -- --all`. Put the H2 driver in the project root or the local Maven cache, or set `H2_JAR` to its file path. The heap pollution lesson intentionally produces an unchecked warning. A runtime containing the Java compiler module but missing javac and ct.sym can run `npm run test:java -- --compact-jdk` to check source and target level 17 against its own libraries. PGlite runs the SQL examples against the downloadable practice dataset. To check the Java templates with a JDK, run the following in the repository root.
 
 ```sh
 mkdir -p /tmp/prepare-tests

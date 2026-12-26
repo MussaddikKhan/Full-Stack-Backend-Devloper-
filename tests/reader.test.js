@@ -66,3 +66,15 @@ test("Class, interface and method explanations remain distinct and preserve the 
     assert.equal(tokens(key)[0].entry, entry, key);
   }
 });
+
+test("Method explanations distinguish a thread, a fork/join task and a future", () => {
+  const entries = ["worker.join()", "left.join()", "future.join()"].map((key) =>
+    glossary.get(key),
+  );
+  assert.ok(entries.every((entry) => entry.kind === "Method"));
+  assert.match(entries[0].meaning, /Thread/);
+  assert.match(entries[1].meaning, /ForkJoinTask/);
+  assert.match(entries[2].meaning, /CompletableFuture/);
+  assert.equal(glossary.get("Spliterator").kind, "Java interface");
+  assert.equal(glossary.get("ScopedValue").kind, "Java class");
+});

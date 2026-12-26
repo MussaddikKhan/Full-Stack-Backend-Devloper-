@@ -12,6 +12,7 @@ export default defineConfig({
           groups: [
             {
               name: "core-java",
+              maxSize: 385000,
               test: /src[\\/]data[\\/]lessons[\\/]java[\\/]/,
               priority: 10,
             },

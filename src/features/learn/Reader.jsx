@@ -188,7 +188,7 @@ export default function Reader() {
           {lesson.parts.map((part) => (
             <section key={part.heading} className="lesson-part">
               <h2>{part.heading}</h2>
-              <Prose text={part.text} />
+              <Prose text={part.text} lesson={lesson} />
             </section>
           ))}
           <Solved lesson={lesson} />

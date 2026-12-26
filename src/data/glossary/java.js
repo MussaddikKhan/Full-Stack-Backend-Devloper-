@@ -1,5 +1,69 @@
 // The displayed spelling is the lookup key. Only include unambiguous names.
 export const types = {
+  Collections:
+    "Utility class containing static helpers for collections. The Collection interface is a different type.",
+  Vector:
+    "A growable list with synchronized methods. Several calls together may still need a shared lock.",
+  Stack:
+    "An older last-in, first-out collection that extends Vector. ArrayDeque is often simpler for new code.",
+  Hashtable:
+    "A synchronized key-value table that rejects null keys and values.",
+  EnumSet:
+    "A set of constants from one enum type. It iterates in the order the constants were declared.",
+  Collectors:
+    "A utility class with recipes for counting, grouping and collecting stream elements.",
+  AtomicReference:
+    "Holds one shared reference. A compare-and-set can replace it only when it still refers to the expected object.",
+  AtomicBoolean:
+    "A boolean holder with operations such as atomically changing false to true if the current value is still false.",
+  ForkJoinPool:
+    "A pool whose workers can take ready tasks from each other’s queues. Useful when work splits into independent pieces.",
+  ForkJoinTask:
+    "A task that a fork/join pool can schedule. Its join() method returns the task result or reports failure.",
+  RecursiveTask:
+    "A ForkJoinTask with a result. Implement compute() to calculate directly or split into smaller tasks.",
+  RecursiveAction:
+    "A ForkJoinTask for work that does not need to return a result.",
+  Phaser:
+    "Tracks how many registered participants have arrived in each round. The next round starts when all have arrived.",
+  StampedLock:
+    "Provides read and write locks and an optimistic read that must be validated before trusting the copied values.",
+  ReentrantReadWriteLock:
+    "Offers two cooperating locks. Many readers may enter together while a writer needs exclusive access.",
+  WeakReference:
+    "A link that does not keep its target alive by itself. Check whether get() returned null before using the result.",
+  SoftReference:
+    "A link the JVM can clear when memory is tight. It does not enforce a predictable cache size.",
+  PhantomReference:
+    "A reference used with a queue to track reclamation eligibility. Its get() always returns null.",
+  ReferenceQueue:
+    "A queue from which code can retrieve processed reference objects and clean up related bookkeeping.",
+  NoSuchMethodError:
+    "The JVM tried to run a compiled call but the matching method could not be found in the loaded code.",
+  NoSuchMethodException:
+    "A reflective search for a method with the requested name and parameter types failed.",
+  ClassCastException:
+    "An object cannot be treated as the requested type. Check what actually entered the variable or collection.",
+  IllegalMonitorStateException:
+    "A thread attempted an operation such as wait() without owning the required monitor.",
+  BatchUpdateException:
+    "A database driver reports that a batch failed. Its update counts help locate failures, but do not prove a commit.",
+  SQLException:
+    "A database operation failed. The SQL state and chained errors help identify the cause.",
+  DriverManager:
+    "Finds a JDBC driver that understands a database URL and asks it to open a connection.",
+  ServerSocket:
+    "A listening endpoint. Calling accept() gives you a connected Socket for one client.",
+  Socket:
+    "One end of a network connection. Its streams let the application send and receive bytes.",
+  SocketTimeoutException:
+    "A socket operation took longer than its configured wait limit. The remote operation may still have happened.",
+  HttpClient:
+    "Sends HTTP requests and receives responses. A single configured client can be reused across calls.",
+  HttpRequest:
+    "The description of an HTTP call including its address, method, headers and optional body.",
+  ScopedValue:
+    "A key with a binding for the duration of an operation. Exiting a nested binding restores the earlier one.",
   String:
     "An immutable sequence of text. Calling name.strip() gives you text with the outer whitespace removed and leaves name unchanged.",
   StringBuilder:
@@ -92,6 +156,27 @@ export const types = {
     "The type declares this operation but the particular implementation refuses it. For example, List.of() creates a list that refuses additions.",
 };
 export const interfaces = {
+  Spliterator:
+    "Visits elements and may give some of the remaining work to a second cursor. Streams can use those splits for parallelism.",
+  Collector:
+    "Describes how to build, update, merge and finish a result while traversing a stream.",
+  Enumeration:
+    "An older way to traverse elements using hasMoreElements() and nextElement().",
+  ToIntFunction:
+    "A function taking one value and returning a primitive int. Call applyAsInt() to use it.",
+  DataSource:
+    "A source of database connections. Some implementations let requests borrow reusable sessions from a pool.",
+  Connection:
+    "A handle to a database session. Statements and transaction operations use this handle.",
+  PreparedStatement:
+    "A SQL command with placeholders. You supply parameter values separately before running it.",
+  Statement: "A JDBC object that executes SQL through an open connection.",
+  Savepoint:
+    "A marker inside a transaction. A rollback to this position can undo later work while keeping earlier changes pending.",
+  ResultSet:
+    "A cursor over database rows. Call next() to move onto a row before reading its columns.",
+  HttpResponse:
+    "The status, headers and body received for an HTTP request. The chosen body handler determines the body's Java type.",
   Collection:
     "The common Java interface for groups of elements such as lists, sets and queues. Maps have a different interface.",
   List: "Keeps elements in order and allows duplicates. get(0) asks for the first element. Some implementations refuse changes.",
@@ -129,6 +214,40 @@ export const interfaces = {
     "An object with a close() method that Java can call automatically at the end of try-with-resources.",
 };
 export const methods = {
+  "left.join()":
+    "Here left is a ForkJoinTask. Wait for its result and return the subtotal. The pool worker may help execute tasks in the meantime.",
+  "left.fork()":
+    "Offer this task to the fork/join pool so the current worker or another worker can execute it.",
+  "driver.join()":
+    "Here driver is a Thread. The caller waits for the delivery thread to finish. The method returns no value.",
+  "Thread.join()":
+    "An instance method called on a thread, for example worker.join(). The calling thread waits for that thread to finish.",
+  "arriveAndDeregister()":
+    "Count this participant as arrived for the current phase and remove its obligation to arrive in later phases.",
+  "arriveAndAwaitAdvance()":
+    "Report an arrival and wait for the phaser to move on. The caller stays registered for the next phase.",
+  "trySplit()":
+    "Ask a spliterator to give a portion of its remaining elements to a new spliterator. It can return null.",
+  "Collectors.teeing()":
+    "Feed each element to two collectors and combine their final answers into one result. Available since Java 12.",
+  "findFirst()":
+    "Return the first available stream element as an Optional. The result is empty when there are no elements.",
+  "codePoints()":
+    "Visit each Unicode code point of the string as an int. A supplementary character can occupy two UTF-16 positions.",
+  "orders.keySet()":
+    "A live set of keys from orders. A successful removal through this view removes the corresponding mapping too.",
+  "addBatch()":
+    "Save the currently bound parameters of a prepared statement as another command for later execution.",
+  "executeBatch()":
+    "Run the queued SQL commands. A successful batch inside a transaction can still be rolled back before commit.",
+  "pool.getConnection()":
+    "Ask the pool for a database session. If all slots are busy the caller may have to wait.",
+  "accept()":
+    "On ServerSocket, wait for a connection and return a new connected Socket for the client.",
+  "readLine()":
+    "Read a line of text. A sender may need to finish and flush a line before a waiting reader can return.",
+  "sendAsync()":
+    "Submit an HTTP request and get a CompletableFuture for the eventual response. Check the HTTP status when it arrives.",
   "thread.join()":
     "Wait for the Thread named thread to finish. The caller pauses here. This method has no return value.",
   "writer.join()":

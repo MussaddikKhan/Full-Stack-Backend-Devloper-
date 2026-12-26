@@ -1,8 +1,10 @@
+import { javaRuntime, h2File, h2Url } from "../src/data/javaRuntime.js";
 import { javaRoadmap } from "../src/data/lessons/java/roadmap.js";
 import { zipSync, strToU8 } from "fflate";
 
 export function examples() {
-  return javaRoadmap.map(({ id, name: title, group, branch, body }) => {
+  return javaRoadmap.map((lesson) => {
+    const { id, name: title, group, branch, body } = lesson;
     const matches = [
       ...body.matchAll(
         /^~~~java\n([\s\S]*?)\n~~~(?:\s*~~~output\n([\s\S]*?)\n~~~)?/gm,
@@ -20,6 +22,7 @@ export function examples() {
       title,
       section: [group, branch].filter(Boolean).join(" / "),
       file: name + ".java",
+      ...javaRuntime(lesson, name + ".java"),
       name,
       code,
       expected,
@@ -32,19 +35,27 @@ export function javaArchive() {
   const guide = [
     "# Core Java examples",
     "",
-    "Open a terminal in this folder with JDK 17 or later. Run one file at a time, for example `java Wallet.java`. Save source files as UTF-8.",
+    "Open a terminal in this folder. Check `java --version` against each example before running it. Save source files as UTF-8.",
+    "",
+    "For the two H2 database examples, download [" +
+      h2File +
+      "](" +
+      h2Url +
+      ") into this folder once. The database runs locally.",
     "",
   ];
   for (const [
     index,
-    { file, code, section, title, expected },
+    { file, code, section, title, expected, command, jdk, driver },
   ] of examples().entries()) {
     if (files[file]) throw new Error("Duplicate program " + file);
     files[file] = strToU8(code + "\n");
     guide.push(
       "## " + (index + 1) + ". " + section + " / " + title,
       "",
-      "`java " + file + "`",
+      "JDK " + jdk + "+" + (driver ? " with " + driver : ""),
+      "",
+      "`" + command + "`",
       "",
       "Expected output",
       "",

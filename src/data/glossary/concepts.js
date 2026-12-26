@@ -1,4 +1,18 @@
 export default {
+  "happens-before":
+    "A guarantee about order and visibility. If one write happens-before another thread reads it, that earlier write cannot be ignored in favor of a superseded value.",
+  "type inference":
+    "The compiler uses information from arguments, bounds and sometimes the expected result to work out omitted types.",
+  "heap pollution":
+    "A variable with a generic type refers to data that breaks its type promise. A later read may fail with ClassCastException.",
+  "escape analysis":
+    "An optimizer examines where a reference can be used. If the object never needs a separate identity, some allocations may be eliminated.",
+  JIT: "Just-in-time compilation translates frequently executed bytecode into optimized machine code during a run.",
+  TCP: "A transport that delivers an ordered stream of bytes between endpoints. Applications define how to separate messages.",
+  "UTF-8":
+    "A way of encoding Unicode text into bytes. The reader and writer must agree on how text is encoded.",
+  "idempotency key":
+    "An ID that stays the same across attempts at one intended operation. The receiver uses it to detect repeats and return the stored result.",
   "Java Memory Model":
     "Java’s rules for what one thread can observe when another thread updates shared data. A successful wait for a worker to finish is one way to make its writes visible.",
   monitor:
