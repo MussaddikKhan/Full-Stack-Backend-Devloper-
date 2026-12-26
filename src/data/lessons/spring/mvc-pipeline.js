@@ -39,17 +39,25 @@ export default {
   ],
   related: ["request", "filter"],
   check: [
-    "The test sends two GETs for 42 and abc, then a POST for 42. How many times does show() begin?",
+    "The caller sends two GETs for 42 and abc, then a POST for 42. How many times does show() begin?",
     1,
     ["Zero", "The numeric GET succeeds."],
     ["Once", "Only the first request matches and converts successfully."],
     ["Three times", "Mapping and conversion can both stop execution earlier."],
   ],
-  body: `A teammate says the copy endpoint is down. One request works, another returns 400 and a third gets 405. Your breakpoint inside the method fires only once. Follow the path from the HTTP request to the first Java statement you wrote.
+  body: `The librarian can open copy 42. A teammate pastes a different link and gets 400. A third person gets 405. You set a breakpoint on the first line of your method and it fires just once. Did the other requests even reach your application?
+
+## Rebuild the route from the address bar
+
+Read \`GET /copies/42?language=hi\` in three pieces. GET is the HTTP method. The path is \`/copies/42\`. The text after the question mark supplies a query parameter. The path chooses a copy and the extra parameter might tell an application which language to prefer.
+
+Imagine a normal Java call, \`show(42L)\`. Your compiler checks that the argument fits the method. A browser sends text over the network. Nobody ran your Java compiler on the URL. Someone has to read the characters “42”, convert them into a Java long and supply that argument before \`show()\` can begin.
+
+That is why two steps that look identical in a successful demo must be kept separate in your head. Spring can find exactly the right method and still be unable to call it.
 
 ## Separate finding a method from calling it
 
-The servlet container accepts an HTTP request. Servlet filters can examine it before MVC receives it. Spring Security often runs here. A filter can end the request early. If it continues, MVC's \`DispatcherServlet\` coordinates finding and invoking a handler.
+The servlet container accepts an HTTP request. Servlet filters can examine it before MVC receives it. Spring Security often runs here. A filter can check whether the caller has signed in, for example. A filter can end the request early. If it continues, MVC's \`DispatcherServlet\` coordinates finding and invoking a handler.
 
 ~~~sequence
 Find handler|GET + path|Handler mappings consider the HTTP method, route pattern and other mapping conditions.
@@ -68,9 +76,23 @@ View show(@PathVariable("id") long id) {
 }
 ~~~
 
-A GET for \`/copies/42\` matches and 42 fits a long. A GET for \`/copies/abc\` still fits this path pattern. Conversion fails before the counter increments. A POST to the same path has no matching method in this fixture. The result is 405. All three requests together increment the counter only once.
+A GET for \`/copies/42\` matches and 42 fits a long. A GET for \`/copies/abc\` still fits this path pattern. Conversion fails before the counter increments. A POST to the same path has no matching method in this example. The result is 405. All three requests together increment the counter only once.
 
 Here \`View\` is our record containing an ID and a boolean, not a page template. \`@RestController\` enables response-body handling. A plain \`@Controller\` returning a String can instead select a view name unless response-body semantics are requested.
+
+## Compare two different ways to get a 404
+
+Assume this small API has no other routes, permits these requests and maps UnknownCopy to 404. All the clients accept JSON.
+
+| Request | Did \`show()\` run? | Why did it stop? |
+| --- | --- | --- |
+| GET /copy/42 | No | The path says copy instead of copies |
+| GET /copies/abc | No | The selected argument cannot become a long |
+| GET /copies/99 | Yes | 99 is a number, but the application has no such copy |
+| GET /copies/42 | Yes | The application returns the view |
+| POST /copies/42 | No | The path exists for GET in this example |
+
+The first and third rows can both return 404. Only the third asks your business code about the copy. A database investigation for the first row would waste time. Look for the selected handler in the request trace, then for evidence that the service actually ran.
 
 ## Pick a useful place to debug
 
@@ -78,7 +100,13 @@ A servlet filter wraps the request at the servlet boundary. An MVC interceptor c
 
 > Breakpoint nahi laga toh request gayab nahi hui. Ho sakta hai Spring method choose kar chuka ho aur argument convert karte waqt hi ruk gaya ho.
 
-## Reproduce it without opening a port
+## The request can fail on the way back
 
-The web lab constructs MockMvc around a small read-only fixture. It exercises MVC conversion and mapping without starting the running loan API. The URL in this test belongs to the fixture. Use the later checkout workshop for a live POST endpoint. If this test passes but a deployed call fails, compare filters, context path, headers and the actual deployed route.`,
+Suppose you see \`return new View(id, true)\` in the debugger, yet the phone gets an error. Your method returned a Java object. The browser still needs bytes. A converter must read the fields, produce JSON and write it to the response. If a getter unexpectedly loads data from a closed database session, this last step can fail after the controller returned.
+
+A small response record with exactly the fields the screen needs makes this boundary visible. Fetch the fields while the required data is available. In the Hibernate chapters you will see why a relationship that looks like an ordinary list might still need the database.
+
+## Which route are we reading?
+
+Our example reads a copy at \`GET /copies/42\`. The checkout chapter creates a loan at \`POST /copies/42/loans\`. A POST request to the shorter address does neither job. When asking a teammate to reproduce a problem, include the method and the full path together. The optional local server implements the loan route. The read-only route is a separate teaching example.`,
 };

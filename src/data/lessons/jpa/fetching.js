@@ -40,7 +40,23 @@ export default {
         "Use distinct associations, clear the context before reading, isolate the measured section and check executed statements.",
     },
   ],
-  body: `The page shows 25 books with their authors. Locally it feels instant. In production the endpoint issues 26 database queries before returning the same 25 rows. Let’s account for every trip.
+  body: `A junior developer opens the catalog in production. There are 25 books and the page is slow. A senior teammate asks for the SQL log. “But I called the repository only once.” Both observations can be true. Let's find the other 25 calls.
+
+## A number on a book is not an author's name
+
+Assume a book has one author for this first example. The database stores ordinary values in the books table.
+
+| Book ID | Title | author_id |
+| --- | --- | --- |
+| 7 | Dune | 31 |
+| 8 | The Hobbit | 45 |
+| 9 | Emma | 57 |
+
+You can already draw a screen showing each title. Can you put “Jane Austen” beside Emma from the information in the table? You know where to look, author 57, but the name is in another table.
+
+Hibernate can represent the author using a reference that knows the ID. With lazy loading it can postpone fetching further details until needed. That is useful on the title-only screen. A developer adds an author name to each card and suddenly all those postponed reads become necessary.
+
+The repository method did not change. The information the page asks for did. A **fetch plan** is our decision about what to bring back for this particular use of the data.
 
 ## Shrink the page to three books
 
@@ -80,6 +96,16 @@ where b.published = true
 The left join keeps books with no author. A regular inner join would drop them. An entity graph can express the required associations without putting a fetch join directly into the query. Always inspect the resulting SQL. Eager fetching promises availability but does not promise one query.
 
 For a read-only view containing just ID, title and author name, select those values into a small projection instead. That saves column transfer and avoids constructing a large managed graph. Convert to the response inside the service boundary rather than discovering an unloaded association during JSON serialization.
+
+## Which fix would you choose for these three screens?
+
+**A title autocomplete box.** The user types another character every few hundred milliseconds. A small result containing ID and title is enough. Loading each author now would be work we know we will throw away.
+
+**A book detail page.** A single book needs the author's full profile. Fetching that one relationship along with the book can be a good fit. The chosen mapping for this query need not change how autocomplete works.
+
+**A report grouped by author.** The editor only needs a name and the number of published books. Asking the database to group and count can produce one row per author. Loading every Book into Java to count it is avoidable work.
+
+This is why “make everything eager” is rarely a good interview answer. We can describe exactly which information each caller uses. A single global setting cannot express all three choices.
 
 ## The pagination trap
 

@@ -46,7 +46,15 @@ export default {
     ["B", "An unflushed edit can be overwritten."],
     ["Null", "Refresh does not detach or delete the object."],
   ],
-  body: `A librarian changes shelf A to B in the debugger. The field clearly says B. One method later it is A again. The transaction did not throw an exception. Look for a method that copies values in the opposite direction.
+  body: `The debugger says the shelf name is B. A moment later it says A again. Nobody assigned A in your method. The database log shows an UPDATE for C. To solve this mystery, keep two columns on paper, one for Java and one for the row.
+
+## A field assignment has an address
+
+When you write \`managed.name = "B"\`, Java changes memory in this process. The database may be running on a different machine. Before it can know about B, something must send it a command.
+
+Hibernate can remember the state it originally loaded and compare it with the current managed object later. That gives the application time to make several related changes in memory. It also creates a short period when asking “what is the name?” has more than one honest answer.
+
+For the next example, assume a managed shelf loaded as A, an open write transaction and no intervening query or automatic flush before the refresh.
 
 ## Draw the arrows
 
@@ -70,6 +78,20 @@ em.clear();
 
 \`refresh()\` loads database state into a managed instance. \`flush()\` sends pending changes towards the database. \`clear()\` detaches the context's managed objects. Reloading after clear tests the stored representation instead of simply receiving the same instance again.
 
+## Read those five lines twice
+
+| After this line | Value on the Java object | Row as seen inside this transaction |
+| --- | --- | --- |
+| Assign B | B | A |
+| \`em.refresh(managed)\` | A | A |
+| Assign C | C | A |
+| \`em.flush()\` | C | C |
+| \`em.clear()\` | C on a detached object | C |
+
+The refresh explains the missing B. The clear explains why another assignment to that old object would no longer schedule a write. Notice that the variable is still called \`managed\` after clear. Java does not rename variables when their relationship to a framework changes.
+
+Now swap the last two operations. If you clear the context **before** flushing and no previous flush sent C, you have just discarded the pending edit. A later flush has no managed shelf waiting to be updated. The name can remain A.
+
 ## Flush is only one checkpoint
 
 One transaction can flush more than once. A query under AUTO flush mode may require pending changes to become visible to the query. Inserts needing generated identifiers may also occur earlier than expected. A constraint problem may surface during flush or later at commit. If the transaction rolls back, successful transactional updates can be undone.
@@ -80,5 +102,11 @@ One transaction can flush more than once. A query under AUTO flush mode may requ
 
 Inspect whether the service loaded the entity in a write transaction, whether an earlier call cleared the context and whether a later refresh replaced the edit. Check SQL and transaction completion together. \`@Transactional(readOnly = true)\` communicates a read intention and may enable optimizations. Do not depend on it as an authorization rule or as a universal database write prohibition.
 
-In the test remove the refresh. The assertion expecting A should fail before C is assigned. Remove only the final clear instead and the last assertion can become weaker because it might inspect the same object.`,
+If we omit the refresh in the example, B remains visible until C replaces it. If we omit only the final clear, a lookup by ID can give us the very same managed object. Seeing C twice in Java then tells us less than we might think about the stored row.
+
+## What would the second librarian see?
+
+Assume another transaction reads at READ COMMITTED, which prevents dirty reads. After our flush but before our commit, that second reader cannot rely on seeing C. Depending on the database and the kind of read, it might see the previous committed value or wait. If we roll back, the update will never become a committed C.
+
+That is the answer to “Can I call \`saveAndFlush()\` so another service sees my change immediately?” Sending SQL earlier inside an outer transaction still leaves the outer transaction in charge of the final commit.`,
 };

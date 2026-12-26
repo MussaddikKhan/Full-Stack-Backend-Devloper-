@@ -41,7 +41,7 @@ export default {
   ],
   related: ["lazy", "fetch"],
   check: [
-    "Which change most directly reproduces the lab failure?",
+    "When would reading the books on this shelf cause LazyInitializationException?",
     0,
     [
       "Clear the context before first reading the lazy collection",
@@ -55,6 +55,20 @@ export default {
   ],
   body: `A debugger shows a Shelf object with an ID and a name. The controller returns it. When the JSON writer asks how many books it contains, the request ends in \`LazyInitializationException\`. The shelf exists. The missing piece is the ability to load its remaining data.
 
+## Empty and unloaded look deceptively similar
+
+Imagine the desk has received a shelf card with **A, upstairs, shelf 12** printed on it. The card tells you which shelf to visit. It says nothing about how many books are there.
+
+| What you have | What you can safely conclude |
+| --- | --- |
+| No matching shelf | There is no parent to display |
+| Shelf A with an initialized empty collection | The loaded result contains zero books |
+| Shelf A with an uninitialized collection | The number of books is still unknown |
+
+Returning an empty list whenever loading fails turns “we could not look” into “we looked and found none”. A customer might even order another copy based on that answer. Keep the difference visible.
+
+A normal ArrayList already contains its current elements. A Hibernate-managed collection may also know how to retrieve its elements later. The variable can be declared as \`List<Volume>\` in both cases. Its declared type alone cannot tell you whether an operation will need SQL.
+
 ## Separate the parent from its collection
 
 An association can be represented by a proxy or by a persistent collection managed by Hibernate. It can carry enough information to find related rows later. Loading the parent does not mean every association has already been read.
@@ -62,8 +76,18 @@ An association can be represented by a proxy or by a persistent collection manag
 ~~~sequence
 Find|Shelf A|The parent row is available. Its books collection is still uninitialized in this mapping.
 Detach|em.clear()|The Java reference survives, but that collection no longer has an active loading context.
-Read|books.size()|This operation needs the collection contents in the lab. Hibernate cannot run the missing query and raises an exception.
+Read|books.size()|This operation needs the collection contents here. Hibernate cannot run the missing query and raises an exception.
 ~~~
+
+## Run the same reading order in your head, twice
+
+Start with a shelf in a live persistence context. Assume the normal lazy collection mapping here, with no special extra-lazy behavior.
+
+**Order A.** Read \`shelf.books.size()\` inside the service. Hibernate can fetch the collection. The size is three. The service ends and its context closes. Reading the size of this already initialized collection again still gives three.
+
+**Order B.** Load only the shelf name. Close the context. Now the JSON writer calls \`shelf.books.size()\` for the first time. The collection needs the missing rows, but it no longer has the session that could obtain them. That is the point at which the exception occurs.
+
+Only the timing changed. A transaction started later for some unrelated work does not automatically reconnect this detached collection. Load the data you need in the unit of work that owns the response.
 
 ## Ask before touching the data
 
@@ -74,7 +98,7 @@ isInitialized|Static method|Check whether the collection or proxy has already be
 parent.books|Persistent collection|An object can be present while its elements have not been loaded.
 ~~~
 
-The test calls this method before clearing the context. Try reading the size while still managed and then detaching. The contents are already available for this simple case, so the assertion expecting an exception should fail. A debugger that evaluates getters can accidentally do that same work.
+This question is deliberately smaller than “how many books?”. The method checks whether Hibernate has initialized the collection. Expanding the books in a debugger can itself run a getter and fetch data while a session is open. That explains the strange report “it works when I step through it”. Compare the SQL before and after expanding that field.
 
 ## Choose the result while the context is open
 

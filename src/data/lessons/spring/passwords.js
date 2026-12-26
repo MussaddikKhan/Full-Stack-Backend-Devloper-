@@ -51,7 +51,7 @@ export default {
   ],
   related: [],
   check: [
-    "Which assertion verifies that a candidate matches a stored password representation?",
+    "How should the login provider check the password supplied by Meera?",
     2,
     ["Compare two new encodings", "Random salts can make them different."],
     [
@@ -63,7 +63,17 @@ export default {
       "The encoder understands the stored format.",
     ],
   ],
-  body: `A registration test encodes a sample password, saves it, and later compares that string with a freshly encoded value. The strings differ. The developer concludes that login is broken. The test was asking the wrong question.
+  body: `Meera registers, signs out and immediately signs back in. She typed the same password twice. The two encoded strings in a developer's example are different. How can the application tell whether Meera typed the right password?
+
+## What should the library keep?
+
+Think about the question the application needs to answer next week. It needs to decide whether a password supplied at sign-in matches the one Meera chose. It has no business reason to display her old password.
+
+Spring Security provides the PasswordEncoder interface. Its \`encode()\` method produces a value suitable for password verification. Its \`matches()\` method accepts a new candidate and the stored representation and answers yes or no. The encoder handles the details of its format.
+
+A modern password encoder such as BCryptPasswordEncoder includes a random value called a **salt** when preparing a new stored value. This lets even the same password produce different stored strings. The information needed to check a candidate is carried in that stored format. The application can ask the encoder to verify the candidate without recovering the original text.
+
+This also explains a familiar product decision. A “forgot password” flow verifies the user's right to set a **new** password. The application should never email the old one back.
 
 ## Follow the registration and login paths
 
@@ -79,18 +89,20 @@ A password encoder performs a deliberately expensive one-way operation. The stor
 
 ~~~unpack
 encoder.matches(candidate, stored)
-encoder|PasswordEncoder implementation|The lab uses Spring’s BCryptPasswordEncoder class.
+encoder|PasswordEncoder implementation|Here the encoder is an instance of Spring’s BCryptPasswordEncoder class.
 matches|Verification method|Returns a boolean for this candidate and stored representation.
 candidate, stored|Arguments in order|The first value is the supplied text. The second is the previously encoded value from storage.
 ~~~
 
-~~~java
-String stored = encoder.encode("sample-only");
-assertTrue(encoder.matches("sample-only", stored));
-assertFalse(encoder.matches("different", stored));
-~~~
+Read these outcomes as answers to three different questions.
 
-The example uses a throwaway string for a local test. Real credentials must never be embedded in the project. Choose an established adaptive password encoder supported by the deployment, measure its cost on production-like hardware and plan upgrades through the framework.
+| Operation | Expected result in this example |
+| --- | --- |
+| Encode the same input twice with BCryptPasswordEncoder | Usually two different strings |
+| Ask \`encoder.matches(candidate, stored)\` with the correct input | true |
+| Ask the same method with a different input | false |
+
+A match settles only the password question. A disabled account might still have a correct password. A staff-only page also needs a staff permission. We have three decisions, and a true answer to the first settles neither of the others.
 
 ## Connect this to form login
 
@@ -99,6 +111,14 @@ For a typical username and password path, a filter extracts credentials and pass
 A login test using a mock user skips this credential verification. A passing controller test can therefore coexist with a broken account lookup. Test the actual configured sign-in mechanism separately.
 
 > Registration par ek baar encode karke store karo. Login par nayi string bana kar equality mat check karo. Candidate aur stored value ko \`matches()\` mein do.
+
+## Translate those framework names into jobs
+
+Suppose Meera submits her login form. The filter gathers what she supplied. The manager is the place Spring asks to authenticate that request. A provider that understands usernames and passwords handles this kind of request.
+
+The provider needs the account on file. It can ask \`UserDetailsService.loadUserByUsername()\` for that account. The service may find the row in a database and return account status, the encoded value and authorities. Loading this row proves only that an account exists. The provider still needs the encoder and the account checks.
+
+This division helps you debug. If the lookup returns no account, changing the password encoder addresses the wrong step. If only one account fails after suspension, compare account state using an authorized support workflow. Never ask a user to send you their password.
 
 ## Diagnose a migration safely
 

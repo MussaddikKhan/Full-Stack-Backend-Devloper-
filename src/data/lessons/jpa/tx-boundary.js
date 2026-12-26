@@ -56,7 +56,15 @@ export default {
       "Synchronization cannot remove the rollback decision.",
     ],
   ],
-  body: `A checkout reserves a copy, calls a second service to record the loan and catches that service's runtime exception. The method reaches its return statement. Then the caller gets \`UnexpectedRollbackException\`. Trace the transaction that both services were using.
+  body: `You put a catch block around a failed loan insert. The log prints “Handled”. The debugger reaches the end of checkout. Your caller still receives \`UnexpectedRollbackException\`. Did the catch block fail? It did its job. There was a second decision waiting outside your method.
+
+## Draw the calls as two boxes around one operation
+
+The checkout service reserves a copy. A separate loan writer records who took it. Both methods use \`@Transactional\`. Spring has to decide what to do when a transactional method is called while another transaction is already in progress. The name for that rule is **propagation**.
+
+Imagine one sheet of paper with “transaction T1” at the top. The checkout service writes **reserve copy 42**. The writer tries to add **create loan 101** on the same sheet. The second step fails and Spring marks that sheet for cancellation.
+
+The checkout method can catch the Java exception and move on. But there is still only one sheet. At the end, the person responsible for handing in T1 sees the cancellation mark. They cannot honestly report that checkout committed.
 
 ## Distinguish the Java methods from the transaction
 
@@ -84,6 +92,18 @@ public void checkout() {
 
 The catch block changes normal Java control flow. It cannot remove a rollback-only marker already set by an inner interceptor. Let the failure reach the owning boundary, then translate the result into a useful response. If the inner call never crossed a proxy, inspect whether the resource or another interceptor marked the transaction instead.
 
+## Move the catch block by one method
+
+Here are three versions of the story. Assume ordinary Spring proxy behavior, an unchecked application exception, default rollback rules and no independent database error that makes the transaction unusable.
+
+| Where is the exception caught? | What did the transaction interceptor see? | Likely result |
+| --- | --- | --- |
+| Inside the writer, before it returns normally | No exception crossed the writer boundary | Outer work can still commit |
+| In checkout, after the exception escaped the participating writer | The inner boundary already saw the failure | Attempting the outer commit can report an unexpected rollback |
+| Outside checkout, after failure escaped both methods | The owner saw the actual exception | The caller can report the original failure after rollback |
+
+The first row is particularly dangerous. Silently handling an error could allow the reservation to survive without its matching loan. Decide what the operation promises before deciding where to catch an exception.
+
 ## Choose a different boundary only for a different promise
 
 | Propagation | Practical meaning |
@@ -97,7 +117,11 @@ An independent audit record might intentionally survive a failed checkout. Split
 
 > Catch karne se Java ka flow aage badh gaya. Database transaction pe rollback ka decision pehle hi lag chuka tha.
 
-## Separate the lab proof from the interview scenario
+## When a second transaction creates a second problem
 
-The runnable loan test checks the basic atomicity rule. The insert fails and the entire checkout is undone. It does not catch an inner exception. To model the opening incident, move the write to a second managed bean, let a runtime failure leave its REQUIRED method, then catch it in the outer service and assert failure at commit. Verify the final state from a new transaction.`,
+A team wants an audit record for every checkout attempt, including failed ones. A separate transaction can make sense if the record truthfully says “attempted”. If it says “book issued” and checkout later rolls back, we have created a durable lie.
+
+Now imagine a pool with ten connections. Ten outer transactions each hold one connection. Every one enters a \`REQUIRES_NEW\` audit operation that needs another connection. How many are free? Zero. Each outer call waits for its inner call, and no outer call is ready to release a connection. A timeout may be the first visible symptom.
+
+A savepoint works differently. Think of a pencil mark on the same sheet. You can undo work back to that mark when supported. If the whole sheet is later discarded, even the earlier work is lost. A savepoint cannot preserve an audit record across the outer rollback.`,
 };

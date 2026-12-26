@@ -64,6 +64,20 @@ Content-Type: application/json
 
 POST asks the server to create a loan. The student identity comes from a verified login. Accepting a student ID straight from the request and trusting it would let someone borrow on another account. We want 201 Created with a link to the new resource on success.
 
+## Where should each piece of information travel?
+
+The same number can mean three different things in an API. Read these requests aloud.
+
+| Request | Meaning of 42 | Where Spring can read it |
+| --- | --- | --- |
+| GET /copies/42 | Give me that specific copy | \`@PathVariable\` |
+| GET /loans?limit=42 | Show at most that many loans | \`@RequestParam\` |
+| POST /loans with a body containing copyId 42 | Create a loan using this copy | \`@RequestBody\` |
+
+A URL alone does not tell Spring whether 42 is a customer, a limit or a copy. The route and your method signature establish that agreement. For this design the login supplies **who**, and the body supplies **which copy**.
+
+You may also see \`POST /copies/42/loans\`. That is the form used by the later local workshop. The copy ID moves into the path and the workshop uses a dummy borrower in the body. The two endpoint designs illustrate the same lending rule. Sending a body designed for one to the other would be a contract mistake.
+
 ## Bind the request
 
 ~~~java
@@ -91,6 +105,27 @@ This excerpt assumes an authenticated route, a registered LoanService, Spring MV
 
 A servlet container accepts the request. Filters handle cross-cutting work such as authentication. Spring MVC’s DispatcherServlet finds the mapped handler. A message converter, usually backed by Jackson for JSON, creates BorrowInput. Validation runs before the controller body receives a valid argument.
 
+~~~unpack
+LoanView loan = loans.borrow(principal.getName(), input.copyId());
+loans.borrow|Service method|Ask the lending service to decide whether the checkout can succeed.
+principal.getName()|Identity|Read the signed-in name supplied by the web security layer.
+input.copyId()|Record accessor|Take the requested copy number from the converted and validated body.
+~~~
+
+## Read the return statement from the inside out
+
+Suppose the loan service returns \`new LoanView(101, 42)\`. We now have two IDs. The library owned copy 42 before anyone borrowed it. Loan 101 exists only because this call succeeded.
+
+~~~text
+HTTP/1.1 201 Created
+Location: /loans/101
+Content-Type: application/json
+
+{"id":101,"copyId":42}
+~~~
+
+The \`Location\` header points to the **new loan**. If it pointed to \`/copies/42\`, the app following it would see information about the book. It would still lack the receipt it needs to show the student. When this book is returned and borrowed again, copy 42 stays copy 42 but the next loan gets its own ID.
+
 ## Keep business rules in one place
 
 A missing copy ID fails the shape check. A positive ID for a copy already on loan passes that check, but fails the borrowing rule. The service must check and update availability together. Otherwise two valid requests could claim the same book.
@@ -111,7 +146,7 @@ Map domain errors to consistent responses in \`@RestControllerAdvice\`. Include 
 
 Imagine the phone shows a 400 response and the first breakpoint inside \`borrow()\` never fires. The request could have reached the server perfectly well. Spring has to turn the body into a BorrowInput and validate it **before** calling your method.
 
-For an authenticated user, send these bodies to the same endpoint using MockMvc, Spring’s way of exercising the web layer in a test.
+Assume the user is signed in and allowed to borrow. Change only the body. Where would each request stop?
 
 | Body | First decision | Should the loan service run? |
 | --- | --- | --- |
@@ -119,5 +154,7 @@ For an authenticated user, send these bodies to the same endpoint using MockMvc,
 | \`{"copyId":-1}\` | The number is readable but fails the positive-ID rule | No |
 | \`{"copyId":42}\` | Valid input. Check availability | Yes |
 
-For copy 42, make the test service first return loan 101. The expected result is 201 and a Location header pointing to \`/loans/101\`. Next make it report that the copy is taken. A mapped conflict should return 409. This proves the response mapping. To prove that two callers cannot claim the same copy, run through the actual service and database in the workshop.`,
+There is a fourth useful body, \`{}\`. It is valid JSON. With a boxed Long, a missing value can reach validation as null. The positive-number constraint alone allows null. The \`@NotNull\` check closes that gap. A primitive long could instead start at zero and make an omitted value harder to distinguish from an explicit zero.
+
+When someone asks why the controller needs both annotations, walk them through \`{}\` and \`{"copyId":-1}\`. Each violates a different part of the agreement.`,
 };

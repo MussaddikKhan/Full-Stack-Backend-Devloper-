@@ -46,7 +46,7 @@ export default {
     ["Archive", "It does not satisfy this qualifier."],
     ["Local", "The qualifier narrows the candidate set."],
   ],
-  body: `A new archive feature adds a second Catalog implementation. The feature works in its own tests. The front desk now fails during startup. Both objects are valid. Spring needs to know what this caller means by a catalog.
+  body: `Yesterday book 7 had one answer, “Dune”. Today the library adds an archive. In that catalog number 7 means “Original edition”. Both answers are correct. A staff desk wants the archive and the front desk wants the local copy. How does Spring know who gets which?
 
 ## Ask a deliberately ambiguous question
 
@@ -55,7 +55,7 @@ export default {
 @Bean Catalog archive() { return id -> "Original edition"; }
 ~~~
 
-Both definitions expose Catalog. The lab deliberately asks \`context.getBean(Catalog.class)\`. It supplies neither a qualifier nor a unique default. Spring raises \`NoUniqueBeanDefinitionException\`. By contrast, requesting Desk succeeds. Its factory method narrows the choice.
+Both definitions expose Catalog. Imagine calling \`context.getBean(Catalog.class)\`. It supplies neither a qualifier nor a unique default. Spring raises \`NoUniqueBeanDefinitionException\`. The factory below asks a narrower question, so Spring can still create the desk.
 
 ~~~unpack
 @Bean Desk desk(@Qualifier("local") Catalog catalog)
@@ -63,6 +63,21 @@ Both definitions expose Catalog. The lab deliberately asks \`context.getBean(Cat
 @Qualifier("local")|Selection rule|Narrow candidates for this parameter. A matching bean name can satisfy this qualifier.
 Catalog catalog|Parameter|The selected object must still implement Catalog.
 ~~~
+
+## Change one word and predict the label
+
+Imagine a small tray with two name cards on it, \`local\` and \`archive\`. Start with every object whose type can satisfy Catalog. A qualifier narrows that set. A primary bean can settle a remaining choice when one object is needed.
+
+| What the desk asks for | What is registered | Result |
+| --- | --- | --- |
+| Just Catalog, without a matching parameter name | Both, no default | Spring cannot choose |
+| Catalog qualified as local | Both, archive is primary | 7 — Dune |
+| Catalog qualified as remote | Both, local is primary | No match |
+| Just Catalog | Both, archive alone is primary | 7 — Original edition |
+
+The third row catches people. A primary bean is a preferred candidate among those that qualify. A local catalog cannot satisfy an explicit request for a remote one. Spring refuses to invent that business decision.
+
+One finer point. A qualifier can describe a **property** shared by several beans. For example, two different delivery services might both be qualified as domestic. A list qualified as domestic could contain both. A single parameter with that qualifier would still need a winner.
 
 ## Choose a policy the next developer can see
 
@@ -80,7 +95,15 @@ Suppose every catalog must be checked. Inject \`List<Catalog>\` to receive all m
 
 > Agar hamesha local catalog chahiye toh wiring mein decide karo. Agar user har request par catalog choose karta hai toh woh decision service ko lena hai.
 
-## Break the lab in a useful way
+## A customer chooses at lunchtime
 
-Change the qualifier to \`"remote"\`. Now neither definition matches. Restore it, mark local as primary and rerun. Desk still works, but the assertion expecting a bare lookup failure now fails. Rewrite that assertion to expect the local catalog. A failing test can mean you changed the selection contract deliberately.`,
+Now both catalogs appear in one search box. Asha selects Local at 12:00. Dev selects Archive one second later. Our singleton search service was constructed at 9 AM. Could changing a constructor annotation at 9 AM possibly tell it what Dev will select three hours later?
+
+Inject both catalogs into the service once. For each search, validate the requested source, choose the corresponding catalog in a local variable and call \`catalog.title(id)\`. Reject an unknown source. Storing the chosen catalog in a field would let Dev change what Asha sees.
+
+The same distinction comes up in payments. “Use the standard gateway for this deployment” is a setup decision. “Choose a gateway using the customer's currency” is a decision the running application makes with each payment.
+
+## What does a missing qualifier look like?
+
+Suppose a rename changes the factory name from \`local\` to \`mainCatalog\`. A desk relying on the old name can now fail at startup even though the returned object is identical. Read the requested qualifier alongside the candidate names. For an important distinction, give the bean an explicit qualifier so a method rename need not change its meaning.`,
 };

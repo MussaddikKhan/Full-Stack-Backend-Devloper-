@@ -29,7 +29,7 @@ export default {
         "Check the entity’s ID assignment, nullable version and new-state detection. Measure actual SQL instead of assuming a particular statement count.",
     },
   ],
-  body: `You create a Book in Java and set its title. The process exits. Where did the book go? An ordinary Java object lives in memory. Persistence is the work of storing its state somewhere that survives the process.
+  body: `The checkout receipt says “Loan 101 for copy 42”. The next morning we restart the application. Yesterday's Java objects have disappeared. Asha still owes us the book. Where does the program learn that fact again?
 
 ## Follow one book through a restart
 
@@ -43,7 +43,19 @@ New process|Book 7|Look up row 7 again. A newly created Java object can represen
 
 That last distinction comes up in interviews. The **database identity** is the ID of the row. Java’s \`==\` checks whether two references point to the very same object. One book can be represented by different objects in different requests.
 
-## Separate the names
+## Draw the receipt as data
+
+Here is one possible row in a database. The table is named \`loan\`. Each column holds one part of the story.
+
+| id | student_id | copy_id | returned_at |
+| --- | --- | --- | --- |
+| 101 | 3 | 42 | null |
+
+Read it as “loan 101 belongs to student 3, concerns copy 42 and has no return time yet”. If Asha returns the book, we update the last column. If Kabir borrows that same copy tomorrow, we add a new row. Replacing 3 with Kabir's ID would rewrite history.
+
+In Java we might want to ask \`loan.getStudent()\` for a Student object. In the row we have the number 3. **Object-relational mapping**, often shortened to ORM, describes how the two representations correspond. It also raises practical questions. If we ask only for the due date, should the program bother loading the student's entire profile?
+
+## Which part is JPA and which part is Spring?
 
 JDBC is the Java API for obtaining database connections, sending SQL and reading results. With JDBC you might select two columns, move the result cursor and manually build a Book object. That explicit control is useful, but the same mapping work repeats across many tables.
 
@@ -55,6 +67,20 @@ Repository|Spring Data|A generated repository delegates the lookup to persistenc
 Provider|Hibernate|The persistence context is checked. If needed, Hibernate generates SQL and binds parameters through JDBC.
 Database|A row|The database executes the query. The provider turns the returned columns into managed entity state.
 ~~~
+
+## Remove one layer at a time
+
+A useful interview question is whether Hibernate stops working if you remove Spring Data JPA. Take an ordinary lookup and imagine writing it at three levels.
+
+| Your application calls | Who handles the repetitive part? |
+| --- | --- |
+| \`books.findById(7L)\` | A Spring Data repository supplies the common lookup implementation |
+| \`em.find(Book.class, 7L)\` | A JPA EntityManager delegates to the provider that understands the mapping |
+| A JDBC statement selecting the row with ID 7 | Your code supplies SQL and decides how to turn the columns into a Book |
+
+The letter L in \`7L\` makes this a Java long literal. The name \`em\` is a variable holding an EntityManager. It is the object we ask to find and manage entities. All three approaches can ultimately read the same database row.
+
+So yes, you can remove the repository layer and call the EntityManager directly. Replacing Hibernate itself is a different change. You would need another persistence provider and a review of provider-specific features.
 
 ## Map a minimal entity
 
@@ -76,11 +102,18 @@ class Book {
 
 This sketch uses \`jakarta.persistence\` imports. The ID represents database identity. The provider needs a suitable no-argument constructor to create instances when loading rows. The annotations describe how the class maps to a table. In a real deployment explicit migrations should create the actual constraints.
 
-A Java object with no persistent identity yet is **new**. Calling \`em.persist(book)\` within a transaction makes it managed. The provider may insert now or later, depending partly on how the ID is generated. A managed instance has a relationship with a **persistence context**, which tracks entities for a unit of work.
+A Book we have just constructed and have never persisted is **new**. Assigning an ID yourself would still leave a newly created book unmanaged. Calling \`em.persist(book)\` within a transaction makes it managed. The provider may insert now or later, depending partly on how the ID is generated. A managed instance has a relationship with a **persistence context**, which tracks entities for a unit of work.
 
 ## Walk a change through the context
 
-Imagine transaction one loads book 7 twice using find. With the same context it normally gets the same managed object for that identity. Rename the book through the first reference and the second sees the change too. When the context flushes, the provider can issue an update. A committed transaction makes the change durable under the database’s guarantees.
+~~~unpack
+Book book = em.find(Book.class, 7L);
+em.find|EntityManager method|Ask the current persistence context for one entity by its primary key.
+Book.class|Entity type|Book 7 and Student 7 belong to different mappings. The type tells JPA which one to look for.
+7L|Primary key|The number identifies the particular book. If no book exists, this method returns null.
+~~~
+
+Imagine transaction one loads book 7 twice using \`em.find(Book.class, 7L)\`. With the same context it normally gets the same managed object for that identity. Rename the book through the first reference and the second sees the change too. When the context flushes, the provider can issue an update. A committed transaction makes the change durable under the database’s guarantees.
 
 After the context closes the object is detached. Editing a detached object does not automatically write SQL. Merge copies state into a managed instance and returns it. Blindly merging an incomplete web request can overwrite fields the user never saw. Load the existing row and apply only permitted edits.
 

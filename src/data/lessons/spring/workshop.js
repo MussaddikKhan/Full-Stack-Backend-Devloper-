@@ -3,24 +3,24 @@ export default {
   group: "Build & operate",
   topic: "spring",
   id: "workshop",
-  name: "Lab · Build a loan API",
-  title: "Build and test a Spring Boot loan API",
+  name: "Last-copy checkout",
+  title: "Two requests, one book. Who gets the loan?",
   related: ["return-copy"],
   drills: [
     {
       id: "workshop-1",
-      section: "Lab · Build a loan API",
+      section: "Last-copy checkout",
       scenario: true,
       title: "Why can two correct HTTP requests receive different responses?",
       answer:
         "A successful first transaction changes availability. The conditional update in the next transaction cannot match an already claimed copy, so the service reports a conflict.",
       followUp: "What if the first client lost its success response?",
       reply:
-        "The lab does not know that a retry is the same intent. To return the original receipt add a stored request key scoped to the authenticated user.",
+        "The checkout service does not know that a retry is the same intent. To return the original receipt add a stored request key scoped to the authenticated user.",
     },
     {
       id: "workshop-2",
-      section: "Lab · Build a loan API",
+      section: "Last-copy checkout",
       scenario: true,
       title: "How do you prove the two writes are atomic?",
       answer:
@@ -31,7 +31,7 @@ export default {
     },
     {
       id: "workshop-3",
-      section: "Lab · Build a loan API",
+      section: "Last-copy checkout",
       title: "What would change before using this example with real students?",
       answer:
         "Add verified identities, authorization, durable storage, migrations, auditability, duplicate protection, observability and tests against the chosen database.",
@@ -40,11 +40,26 @@ export default {
         "Locking, SQL dialect, isolation and error codes can differ from the in-memory database. A passing H2 test alone is insufficient.",
     },
   ],
-  body: `You have seen two students reach for the last book in Java. Now let two HTTP requests reach the same database row. This local project includes the controller, validation, transaction, JPA mappings, H2 database and four checkout tests, plus separate exercises for Spring Core, Boot, Hibernate and Security. You can read every step below before installing anything.
+  body: `Asha and Kabir open the same book page at 9:00. Both screens say “Available”. At 9:01 they both tap Borrow. You have two perfectly valid requests, two correct screens and exactly one physical book. At which line should one of them lose?
 
-## Predict the result before starting Spring
+## The version that works when you try it alone
 
-The lab starts with exactly one copy numbered 42. You can check the whole request flow with three attempts. Each attempt tests a different boundary. Leave the same application running across all three.
+Suppose our service first reads the copy and then, if available, writes a loan and marks the copy unavailable. Follow two requests on different threads. Cover the last row and try to predict how many loans we might issue.
+
+| Time | Asha's request | Kabir's request |
+| --- | --- | --- |
+| 1 | Reads available = true | |
+| 2 | | Reads available = true |
+| 3 | Creates a loan and changes the flag | |
+| 4 | | Acts on the earlier true value |
+
+Without further protection both can issue a loan. The final flag can still be false, which looks completely reasonable in a screenshot. A useful rule to write down is **at most one active loan per physical copy**. Checking the flag alone cannot tell you whether that rule held.
+
+Putting each request in a transaction helps its own changes succeed or fail together. Under common isolation settings it can still leave a gap between reading a fact and acting on it. We need a decision the database can make as one operation.
+
+## What should each student see?
+
+Begin with copy 42 available. For this first walkthrough let Asha finish before Kabir tries. Then send a third request with a blank name.
 
 ~~~sequence
 Asha|201 Created|A valid name reaches the service. One database row changes from available to unavailable and the loan receives an ID.
@@ -52,26 +67,24 @@ Kabir|409 Conflict|The same copy is already out. The update affects zero rows. T
 Blank name|400 Bad Request|The controller validates the incoming data before the service checks availability. An invalid request should never reach the claim step.
 ~~~
 
-If Kabir also gets 201, first check whether you restarted the application or used another copy number. The lab recreates its temporary database on startup. Reproducing a bug requires the same starting state as well as the same code.
+Why does the third caller get 400 when the book is already unavailable? The input check happens before the service tries to claim the copy. We have learned nothing new about the book from that response.
 
-## Get one request working
+## Make permission to borrow part of the update
 
-Use Run lab on this page to download the library project. Unzip it once. Open the folder containing pom.xml. You need a JDK 17 or 21 and Maven 3.9. The first run downloads dependencies. The app binds to your own machine and uses a temporary database, so you do not need a database account.
+Here is the important part of the repository query, written with the entity and field names used in Java.
 
-~~~bash
-mvn "-Dtest=LoanTest" test
-mvn spring-boot:run
+~~~sql
+update BookCopy c
+set c.available = false
+where c.id = :id and c.available = true
 ~~~
 
-Read the test summary before starting the app. You should see four tests and no failures. Leave the application running and open a second terminal. This example uses Bash. Alternatively send the same JSON with a REST client.
+The placeholder \`:id\` gets the copy number from the method argument. The availability condition inside this update is the protection. The database may change a row only if the number matches **and** the copy is available when the update takes effect. The method \`copies.claim(42)\` returns the number of rows changed.
 
-~~~bash
-curl -i -X POST http://127.0.0.1:8080/copies/42/loans \\
-  -H 'Content-Type: application/json' \\
-  -d '{"borrower":"Asha"}'
-~~~
+- **One row** means this transaction claimed the copy. It can now create the loan.
+- **Zero rows** means it did not win. A missing copy also matches zero rows. This statement alone cannot tell the two reasons apart.
 
-The first request should return **201 Created** and a loan ID. Repeat it with the name Kabir. Expect **409 Conflict** because the copy is already taken. Send an empty name and expect **400 Bad Request**. Why 400 even when the book is unavailable? The input check happens before the service tries to claim the copy. Stop with Ctrl+C. A restart seeds a fresh copy.
+Under the usual read-committed behavior in this example, a competing update may wait for Asha's transaction. If she commits, the flag is false and Kabir cannot claim it. If her insert fails and the transaction rolls back, the copy is available again. Other isolation policies can report a conflict that the application must handle.
 
 ## Trace the files in execution order
 
@@ -92,17 +105,17 @@ public long borrow(long copyId, String borrower) {
 }
 ~~~
 
-Why use a reference after claiming? The successful update has already established that the copy row exists inside this transaction. The new loan needs its ID for the foreign key. We do not need to fetch a full copy just to display its fields.
+Why use a reference after claiming? The successful update has already established that the copy row exists inside this transaction. The new loan needs its ID for the foreign key. We only need to store the link to that copy. If the next step really needed its title, obtaining a reference alone would not supply the title.
 
-## Break one assumption
+## What if the winner cannot finish?
 
-Open **LoanTest.java**. The concurrency test runs two tasks on separate threads. Both call the Spring-managed service. A barrier starts them close together, but it does not force the database to execute the statements in any particular order. The test checks exactly one winner, one loan and no availability.
+Asha wins the update. Before her loan is recorded, the database rejects the borrower. Should Kabir get a conflict? Only a **committed** checkout has a lasting claim. The update and the insert belong in the same transaction. If they happen in separate transactions, the update can survive the failed insert. That is the missing book from the previous chapter.
 
-The rollback test deliberately passes a null borrower directly to the service, bypassing web validation. The loan cannot be stored. If the earlier claim stayed committed the library would lose a book without gaining a loan. The test looks up the row afterwards to prove it became available again.
+Suppose the controller usually checks the borrower, but an import calls the service directly with a missing name. The database can still refuse to store that loan. A rule protecting the data belongs wherever every path must obey it. Here the required borrower column protects imports as well as web requests.
 
-> Pehle test ka naam padho aur expected result likho. Phir method kholo. Code ki har line ko ek expectation se jodo.
+> Dono screens par “available” dikhna possible hai. Final faisla tab hota hai jab database batata hai ki kis request ne row badli aur uska transaction commit hua.
 
-## Read a failing test like a bug report
+## Read the rows like a bug report
 
 Suppose the second borrower unexpectedly receives 201. There are three claims to check. Did both calls use copy 42? How many claims changed a row? How many Loan rows were committed? Look at the **combination** of those answers.
 
@@ -112,7 +125,13 @@ Suppose the second borrower unexpectedly receives 201. There are three claims to
 | Two loans stored for one copy | Check that the update tests availability and that the service refuses a zero-row claim |
 | No loan stored and the copy stays unavailable | Check whether both writes ran inside the same transaction |
 
-A small extension is a read endpoint for copy availability. Decide what it returns before you write it. On a fresh start it should say available for 42. After a successful loan it should say unavailable. A missing ID should have a separate response. Test all three states so “unknown copy” cannot silently become “already taken”.
+Suppose the product owner wants a different message for a missing copy. A zero count alone is insufficient. Decide whether a second lookup is justified, how to handle a change between those statements, and whether the caller is allowed to know that a particular copy exists.
 
-This lab uses H2, resets on restart and accepts a dummy borrower label. Authentication and duplicate-request handling are separate extensions. In an interview, show the exact test you ran and explain what state it proved. That gives you a concrete answer if someone asks how you know the race was fixed.`,
+An interviewer might ask, “Would synchronizing the Java method fix it?” A lock on a single service object can coordinate threads that use that very object. With two application servers there are two service objects and two locks. The two requests still meet at the database. That is why the shared decision belongs there.
+
+## What if Asha alone taps twice?
+
+The same conditional update prevents a second active loan, but the second tap may receive a conflict. If her first response was lost, she still has no receipt. Protecting the book and recognizing two attempts at the same request solve different problems. We will return to that distinction when a payment response disappears.
+
+For the optional local example, the route is \`POST /copies/42/loans\` with the JSON body \`{"borrower":"Asha"}\`. The borrower is a dummy name and H2 resets on restart. If you want to compare the story with the source later, \`LoanTest.java\` contains both cases. A failed insert leaves the copy available. Two competing successful inputs produce just one active loan.`,
 };

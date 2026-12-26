@@ -115,6 +115,13 @@ export default function Reader() {
         : [...read, lesson.id],
     });
   }
+  function showExample() {
+    const optional = document.querySelector(".paper .optional-example");
+    if (optional) optional.open = true;
+    document
+      .querySelector(".paper .program, .paper .spring-lab")
+      ?.scrollIntoView();
+  }
   function go(i) {
     document
       .querySelectorAll(".lesson-part")
@@ -171,14 +178,7 @@ export default function Reader() {
             {lesson.questions.length} answers
           </button>
           {(lesson.lab || (course.id === "java" && codeSection >= 0)) && (
-            <button
-              className="jump-code"
-              onClick={() =>
-                document
-                  .querySelector(".paper .program, .spring-lab")
-                  ?.scrollIntoView()
-              }
-            >
+            <button className="jump-code" onClick={showExample}>
               <FileCode2 />
               {lesson.lab ? "Run lab" : "Code"}
             </button>
@@ -207,7 +207,12 @@ export default function Reader() {
               <Prose text={part.text} lesson={lesson} />
             </section>
           ))}
-          {lesson.lab && <SpringLab key={lesson.lab} test={lesson.lab} />}
+          {lesson.lab && (
+            <details className="optional-example">
+              <summary>Optional · Code and setup for this example</summary>
+              <SpringLab test={lesson.lab} />
+            </details>
+          )}
           <Solved lesson={lesson} />
         </Suspense>
         <Checkpoint lesson={lesson} />

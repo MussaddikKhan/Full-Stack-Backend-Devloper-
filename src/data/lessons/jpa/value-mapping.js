@@ -55,7 +55,30 @@ export default {
       "The assertion checks the external data contract directly.",
     ],
   ],
-  body: `The library stores GENERAL as the number zero and REFERENCE as one. A release puts RESERVED at the top of the Java enum. Old rows suddenly appear to describe the wrong category. No database UPDATE ran. The meaning of the stored position changed.
+  body: `Nobody touched the database overnight. Yet on Monday morning 800 ordinary books appear to be reserved. The only deployment was a small Java change adding a new category. Could adding a single word to an enum really do this?
+
+## Decode a row twice
+
+An enum is a Java type with a fixed set of named choices. Each choice also has a position called its **ordinal**. Counting starts at zero. Put yesterday's definition beside today's.
+
+~~~java
+// Yesterday
+enum Category { GENERAL, REFERENCE }
+
+// Today's replacement
+enum Category { RESERVED, GENERAL, REFERENCE }
+~~~
+
+Assume we explicitly chose to store positions with \`@Enumerated(EnumType.ORDINAL)\`. Read the old numbers using both definitions.
+
+| Stored number | Yesterday's application read | Today's application reads |
+| --- | --- | --- |
+| 0 | GENERAL | RESERVED |
+| 1 | REFERENCE | GENERAL |
+
+Every number is still legal. There may be no exception to warn us. If staff are already editing these books with the new version, pause affected writes before deciding how to recover. The same number may now have been written with two meanings.
+
+Changing to \`@Enumerated(EnumType.STRING)\` would store the name for a new mapping. It does not translate the old numeric rows. The old meaning must be decoded using the version that wrote them.
 
 ## Choose what should stay stable
 
@@ -90,13 +113,21 @@ Category category = Category.GENERAL;
 
 Use the converter for this attribute without also declaring \`@Enumerated\`. Decide whether null is legal and handle it explicitly in both directions. \`autoApply\` on a converter can affect many attributes of the same type, so use it only if the mapping really is universal.
 
-## Verify the column, not just the round trip
+## What do the two type parameters mean?
+
+Read \`AttributeConverter<Category, String>\` from the entity outwards. On the Java side you hold a Category. On the column side you expect text. The converter is the small piece that knows both languages.
+
+Imagine changing the Java name GENERAL to OPEN_SHELF. The new \`convertToDatabaseColumn()\` must still return **G** for this choice. Reading **G** through \`convertToEntityAttribute()\` must now produce OPEN_SHELF. The inventory system outside the application keeps seeing the same agreed code. The change stays inside our Java code because we deliberately separated the names.
+
+What about an unexpected X? Automatically calling it GENERAL might make a restricted book available. Rejecting or explicitly quarantining an unknown value lets someone investigate. Choose this behavior with the business owner.
+
+## Check what another application would read
 
 Two wrong conversions can cancel each other out. Imagine GENERAL writes R and R maps back to GENERAL. A Java round trip passes, but the external system reads the wrong category. The lab runs a native SQL query for the physical code, then a fresh entity lookup for the Java value. It checks an unknown code separately.
 
 > Agar dono methods ek hi galti ulte direction mein kar rahe hain, toh Java ka round trip pass ho jayega. Isliye table mein actual G bhi check karo.
 
-## Why two G values failed our first test
+## Why can two printed G values be unequal?
 
 The first run of this lab printed an unusual assertion failure. Both displayed values were G. The expected Java type was String and the result was Character. The native query had inferred a Java type for a one-character column. A String and a Character do not compare equal even when their printed forms match.
 

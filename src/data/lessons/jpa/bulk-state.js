@@ -68,9 +68,23 @@ int changed = em.createQuery(
 em.refresh(cached);
 ~~~
 
-In the actual test we assert both the old value before refresh and the new value after. Change the code to \`em.clear()\` instead. That detaches cached. Its fields remain unchanged, so you must fetch again and use the new reference.
+Read the last two lines as two separate instructions. \`executeUpdate()\` asks the database to change matching rows and returns the number affected. The variable \`changed\` now holds 1. Reading \`cached.name\` at this moment still gives A. Only the final \`em.refresh(cached)\` pulls B back into that specific Java object.
 
-## Tell three caches apart
+## Choose what to do with the old reference
+
+Start all three alternatives just after the bulk statement. The database row says B and the variable \`cached\` still points to an object whose name is A.
+
+| Next step | What does the original variable show? | What happened? |
+| --- | --- | --- |
+| Ask \`em.find(Shelf.class, id)\` again | A | The current context already has the object |
+| Call \`em.refresh(cached)\` | B | The same object receives the visible row values |
+| Call \`em.clear()\` and look up the shelf into a new variable | A on the old object, B on the new one | The first object is detached |
+
+Changing the database directly is a little like correcting a shared document while someone is editing a downloaded copy. Clearing the context stops managing the old copy. It does not erase the contents of the variable.
+
+There is a second danger. Suppose the managed shelf also has a pending description edit. A refresh can overwrite that edit. Clearing can discard it. Decide which pending writes you mean to keep and synchronize those **before** making the bulk change.
+
+## Which cache answered this lookup?
 
 The first-level cache is the identity management inside one persistence context. A second-level cache is optional and can share entity state across sessions of a factory. A query cache can reuse query results according to provider settings and invalidation rules. A service-level cache such as Spring Cache is a further independent decision.
 
@@ -82,5 +96,13 @@ For a new application, measure repeated reads and update frequency before enabli
 
 Flush pending changes you mean to keep, execute the bulk operation, then clear or refresh affected state deliberately. Spring Data's \`@Modifying\` can request flush and clear around an update. Bulk operations can bypass normal per-entity callbacks and optimistic version checks. If conflicts matter, include a version condition and advance the version or choose another write path.
 
-For many individual inserts, a periodic flush and clear limits the size of the managed graph. JDBC batching reduces round trips where supported. Transaction chunk size separately determines what is committed on partial failure. Measure each choice independently.`,
+For many individual inserts, a periodic flush and clear limits the size of the managed graph. JDBC batching reduces round trips where supported. Transaction chunk size separately determines what is committed on partial failure. Measure each choice independently.
+
+## Why an import uses three different numbers
+
+Imagine importing 10,000 rows. The driver sends groups of 25 compatible statements. The application flushes and clears every 100 entities. The service commits one transaction per 1,000 rows.
+
+The first number is about sending statements efficiently. The second bounds how many entities the context keeps tracking between clears. The third decides how much work succeeds together. A failure at row 2,501 can undo the third transaction, including rows already flushed in it, while the first 2,000 stay committed.
+
+If the business requires the whole file to succeed together, committing every 1,000 breaks that promise. You might still flush and clear periodically within a single transaction, or stage the data separately and publish it once validated. Ask how a failed file should be resumed before choosing the numbers.`,
 };

@@ -41,23 +41,48 @@ export default {
   ],
   related: ["aop"],
   check: [
-    "The caller invokes proxy.pair() once and then proxy.single() once. What count does the lab observe?",
+    "The caller invokes proxy.pair() once and then proxy.single() once. How many calls does the audit proxy count?",
     2,
     ["One", "The second external call also crosses the proxy."],
     ["Four", "Two nested calls stay on the target."],
     ["Two", "The counter tracks entry through the proxy."],
   ],
-  body: `A label service prints two labels in \`pair()\` by calling \`single()\` twice. You add an audit rule for calls through Spring. The result is AA, but the audit count is one. Draw where the caller stands before counting methods.
+  body: `The customer gets two labels. The audit report says one call. Both screens are telling the truth. To see how that can happen, follow the same piece of work through two different entry points.
+
+## Begin with the two ordinary Java methods
+
+~~~java
+String single() { return "A"; }
+String pair() { return single() + single(); }
+~~~
+
+By itself, this code has no audit feature. Calling \`pair()\` enters three method bodies in total. The body of \`pair()\` runs once. The body of \`single()\` runs twice. The two returned strings combine into **AA**.
+
+Now suppose the receptionist must record each time a customer enters the print room. A customer who enters once and asks for two labels makes one entry. A customer who walks in twice for one label each makes two entries. Count at the door and you are measuring visits. Count at the printer and you are measuring labels.
+
+Spring can put the equivalent of that door in front of a service. The object at the door is called a **proxy**. The object inside the room that prints the labels is the **target**.
 
 ## Put the wrapper on paper
 
-A proxy is a second object that receives a call and can do extra work before or after passing it to the real object. Spring AOP uses this pattern for behavior shared by many methods. An **aspect** groups a concern such as timing. A **pointcut** selects which method executions qualify. **Advice** is the work performed at that point.
+A proxy is a second object that receives a call and can do extra work before or after passing it to the real object. Spring AOP uses this pattern for behavior shared by many methods. AOP stands for aspect-oriented programming. For example, ten services can share one rule for measuring how long calls take. An **aspect** groups a concern such as timing. A **pointcut** selects which method executions qualify. **Advice** is the work performed at that point.
 
 ~~~sequence
 Caller|proxy.pair()|The client holds the wrapper. Its interceptor increments the counter from zero to one.
 Target|single() twice|The real object calls its own method twice. Both calls stay on that object. Neither crosses the wrapper.
 Return|AA, count 1|The wrapper receives the combined result and gives it to the caller. A later external single() call raises the count to two.
 ~~~
+
+## Two identical results, three possible counts
+
+| Code the caller runs | Labels | Entries recorded by our proxy |
+| --- | --- | --- |
+| \`proxy.pair()\` | AA | 1 |
+| \`proxy.single() + proxy.single()\` | AA | 2 |
+| \`target.pair()\` using a direct reference | AA | 0 |
+
+Inside \`pair()\` the short call \`single()\` means \`this.single()\`. Here \`this\` is the real target. It already has control. It has no reason to go back out to the receptionist. This is **self-invocation**.
+
+If the requirement is an audit entry for every printed label, logging every incoming call is the wrong measurement. Two labels can be printed by one call. Record the event where the label is actually issued, or give a separate printing component responsibility for issuing each label.
 
 ## Read one piece of advice
 
@@ -86,5 +111,13 @@ Under ordinary proxy-based transaction management, this local call cannot start 
 
 ## Choose a proxy and prove the boundary
 
-A JDK dynamic proxy implements interfaces. A class-based proxy subclasses the target, so it cannot override final or private methods. Neither strategy automatically reroutes an ordinary call through \`this\`. Test the bean obtained from the container and inspect actual behavior such as a rollback, instead of testing only for the presence of an annotation.`,
+A JDK dynamic proxy implements interfaces. A class-based proxy subclasses the target, so it cannot override final or private methods. Neither strategy automatically reroutes an ordinary call through \`this\`. Test the bean obtained from the container and inspect actual behavior such as a rollback, instead of testing only for the presence of an annotation.
+
+## A follow-up about partial imports
+
+An interviewer asks, “If I move the annotation to \`importAll()\`, have I fixed it?” First ask what should survive a failure on row 90.
+
+If the file is one price list that must take effect together, a single transaction around the import can make sense. A failure that triggers rollback should leave the previous list intact. If 89 unrelated rows should survive, that same transaction would lose useful work. Run the independent units through a separate transactional writer and record which ones finished. Retrying the file must also avoid inserting those 89 rows twice.
+
+The proxy can apply the rule you choose. It cannot decide which promise you made to the customer.`,
 };

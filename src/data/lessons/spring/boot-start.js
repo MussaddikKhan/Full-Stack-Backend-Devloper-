@@ -40,9 +40,10 @@ export default {
     {
       id: "boot-start-4",
       section: "Boot startup & starters",
-      title: "Why does the lab use two contexts for one rule?",
+      title:
+        "Can two applications using the same starter end up with different lending limits?",
       answer:
-        "Each context represents a distinct startup configuration. One verifies the default and the other verifies the override.",
+        "Yes. The first can accept the fourteen-day default. The second can supply its own seven-day Limit before Boot considers that default.",
       followUp: "What additional assertion matters?",
       reply:
         "Check that the second context contains exactly one Limit so an accidental duplicate cannot hide behind a primary choice.",
@@ -57,13 +58,24 @@ export default {
       "The condition checks for an existing definition.",
     ],
     ["Skips registration", "The user-supplied Limit already matches."],
-    ["Creates both limits", "The test explicitly checks the candidate count."],
+    [
+      "Creates both limits",
+      "Once a Limit exists the default condition is no longer satisfied.",
+    ],
   ],
-  body: `You can already create a Spring container by hand. To receive JSON over HTTP you also need a server, request routing and a way to turn bytes into Java objects. Boot helps assemble those pieces. Take the library project and trace three different moments.
+  body: `You already know how a Desk gets a Catalog. Now type \`/copies/42\` into a browser. Who listens on the port? Who reads the address? Who turns a Java object into JSON? The Desk we wrote knows how to do none of these things. Let's work out what Spring Boot adds.
+
+## Imagine shipping the desk to a second laptop
+
+The program worked on your laptop. Your friend copies only the Desk class onto hers. Can her phone call it? A Java method is just something another piece of Java code can call. An HTTP request needs a program waiting for network traffic, a rule connecting the address to a method, and a way to write the response.
+
+In a typical servlet application, an embedded server such as Tomcat listens for requests. Spring MVC chooses a controller method. A message converter can use Jackson to write the result as JSON. Spring manages the objects that need each other. **Boot** starts the application and supplies common setup when the necessary pieces are available.
+
+The phone still gets a missing-route response if nobody wrote the method that handles \`/copies/42\`. Boot has no way of knowing what “copy 42” means in your business.
 
 ## First, the build chooses libraries
 
-Open \`pom.xml\`. The parent in the lab manages compatible dependency versions. The web starter brings a set of dependencies including Spring MVC, JSON support and the default embedded Tomcat server. Maven downloads the libraries before your application starts. A starter is a dependency choice. It has no knowledge of your particular requests.
+Maven reads \`pom.xml\`, the project’s list of build instructions and dependencies. The Spring Boot parent helps select compatible library versions. The web starter brings a set of dependencies including Spring MVC, JSON support and the default embedded Tomcat server. Maven downloads the libraries before your application starts. A starter is a dependency choice. It has no knowledge of your particular requests.
 
 ~~~sequence
 Build|Classpath|Maven resolves the web libraries. The JVM can now load those classes.
@@ -71,7 +83,7 @@ Startup|Context|Boot prepares configuration and registers beans, including condi
 Request|Controller|The running server receives a request. MVC finds a handler and invokes it with the converted input.
 ~~~
 
-## Then main hands over control
+## What happens inside main()?
 
 ~~~java
 @SpringBootApplication
@@ -86,6 +98,19 @@ The application annotation combines three ideas. \`@SpringBootConfiguration\` ma
 
 Boot calls registered runners before publishing its application-ready event. In our project an \`ApplicationRunner\` adds copy 42. Seeing a port in the log is weaker evidence than proving initialization completed and the application is ready to serve traffic.
 
+## Read SpringApplication.run() one piece at a time
+
+~~~unpack
+SpringApplication.run(LibraryApplication.class, args);
+SpringApplication|Boot class|The launcher that prepares a Spring application.
+run|Static method|Begin startup and return the application context if startup succeeds.
+LibraryApplication.class, args|Inputs|Use this class as a starting source of configuration and pass along the command-line arguments.
+~~~
+
+The expression \`LibraryApplication.class\` supplies information about the class. You have seen the same idea in \`context.getBean(Desk.class)\`. In the lookup it named the type you wanted. Here it identifies where application configuration starts.
+
+You can keep the result of \`run()\` in a variable and ask the context for a bean. Most application code never needs to do that. Once the controller is registered, Spring passes in its service and the server can wait for customers.
+
 ## Which default wins?
 
 Suppose a reusable library supplies a fourteen-day lending limit. A campus overrides it with seven days.
@@ -98,13 +123,22 @@ Limit defaultLimit() {
 }
 ~~~
 
-Our lab uses \`ApplicationContextRunner\` to start two small contexts. The first has no user limit, so it gets fourteen. The second registers seven. Boot processes the user definition before the auto-configuration, so the default backs off. Both contexts have one limit. This test needs no server.
+Read \`@ConditionalOnMissingBean(Limit.class)\` as “offer this default only if the application has no bean of type Limit”. The first campus supplies nothing. It gets fourteen days. The second campus registers its seven-day Limit first. When Boot considers the default, its condition fails. Both applications end up with exactly one Limit. Developers call this behavior **backing off**.
 
 > Starter se library aati hai. Us library ka object banana hai ya nahi, ye startup par conditions dekh kar decide hota hai.
+
+## What “automatic” actually means
+
+Picture a shared library offering a default lending policy. It can ask two different questions at startup.
+
+1. **Is the required type available?** A class condition can check whether the lending library is on the classpath. The classpath is where Java looks for compiled classes and resources.
+2. **Did this application supply its own policy?** A bean condition examines what the container already knows how to create.
+
+Removing the library can make the first answer “no”. Keeping the library and adding a campus policy changes the second answer. In both cases the default may be absent, for very different reasons. That is why a list of Maven dependencies alone cannot explain every bean in a running application.
 
 ## Debug a service that did not start
 
 If Maven cannot resolve a dependency, changing a controller annotation will not help. If the app runs but port binding fails, inspect the port and active profile. For an unexpected default, start the lab with \`mvn spring-boot:run -Dspring-boot.run.arguments=--debug\` and inspect the conditions evaluation report. Find the configuration class and read which condition matched or failed.
 
-For a reusable Boot 3 starter, register an auto-configuration candidate in \`META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports\`. The lab passes the class directly to its small test context so you can isolate the condition.`,
+For a reusable Boot 3 starter, register an auto-configuration candidate in \`META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports\`. That file names candidate classes. Conditions still decide which of their definitions belong in this particular application.`,
 };

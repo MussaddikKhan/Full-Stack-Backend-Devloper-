@@ -35,7 +35,7 @@ export default {
         "It asks the container to resolve the dependency. A singleton definition usually returns the same object.",
       followUp: "How can I verify that experimentally?",
       reply:
-        "Run the lab with and without prototype scope and compare the identity assertions.",
+        "Call provider.getObject() twice and compare the two references with ==. A singleton normally gives true. A prototype factory creating a fresh object gives false.",
     },
   ],
   related: ["scope"],
@@ -49,9 +49,23 @@ export default {
     ["One more", "Reading a field triggers no lookup."],
     ["Two more", "Only explicit fresh lookups request new prototypes."],
   ],
-  body: `A printer should issue a fresh ticket for every request. You mark Ticket as prototype, inject it into a singleton Printer and still see one ticket reused. The annotation is working. Count how often Spring was actually asked for a Ticket.
+  body: `Two students visit a ticket counter. One printer serves both. You expect two slips but both students see the same ticket object. You even marked Ticket as prototype. Before changing the annotation, work out how many times anyone asked for a ticket.
 
-## Count lookups, not calls
+## What exactly is shared?
+
+A **scope** is Spring's rule for reusing an object when someone asks for a bean. In this example the printer is a singleton, so the container builds the printer once. The ticket is a prototype, so each request to the container for a ticket can create a new instance.
+
+~~~java
+class Printer {
+    private final Ticket ticket;
+    Printer(Ticket ticket) { this.ticket = ticket; }
+    Ticket print() { return ticket; }
+}
+~~~
+
+Trace \`printer.print()\` with your finger. It reads a field. There is no request to Spring in that line. Calling it a hundred times just reads that same field a hundred times. Calling the printer from a different thread changes nothing about the reference.
+
+## How often did the constructor run?
 
 A Spring singleton is one shared instance for a bean definition in a container. Two definitions of the same class can give two instances. Two application replicas have separate containers. A prototype asks Spring to create another object **for each lookup**.
 
@@ -65,12 +79,22 @@ Second call|Ticket A|The field still refers to ticket A. Prototype creation was 
 
 ~~~unpack
 Ticket next = tickets.getObject();
-Ticket|Application class|The lab registers Ticket with prototype scope.
+Ticket|Application class|Ticket is registered with prototype scope.
 tickets|ObjectProvider|An injected provider that can ask the container for the target when needed.
 getObject()|Method call|Resolve a ticket now. A new instance is created because this target is a prototype.
 ~~~
 
-The test compares object identity using \`assertSame\` and \`assertNotSame\`. Change Ticket to singleton scope. Two provider lookups now return the same ticket. The provider controls **when** lookup happens. The scope controls **what** it returns.
+Suppose \`tickets\` is an ObjectProvider for Ticket. In \`print()\` we can now call \`tickets.getObject()\` each time a student arrives. Here is what happens over three visits.
+
+| Design | Asha | Meera | Asha returns |
+| --- | --- | --- | --- |
+| One prototype captured by the printer constructor | A | A | A |
+| Look up a prototype on every visit | A | B | C |
+| Look up a singleton on every visit | A | A | A |
+
+The letters stand for object identities. Three distinct tickets could all say “Welcome” and still be three different objects. If printing twice for one visit must produce the same receipt, do the lookup once per visit and pass that ticket to both print operations.
+
+The provider controls **when** lookup happens. The scope controls **what** it returns.
 
 ## Choose a lifetime for the data
 
@@ -87,5 +111,13 @@ A web request scope supplies one target per request. A scoped proxy can be injec
 
 ## Debug two users seeing the same ticket
 
-Separate the lifetime of the service from the lifetime of the value. A singleton printer with \`print(Ticket ticket)\` can be safe because each call has its own parameter. If a ticket is a simple value, create it directly. A provider is useful when creation itself depends on container-managed collaborators.`,
+Separate the lifetime of the service from the lifetime of the value. A singleton printer with \`print(Ticket ticket)\` can be safe because each call has its own parameter. If a ticket is a simple value, create it directly. A provider is useful when creation itself depends on container-managed collaborators.
+
+## A subtle case with two browser tabs
+
+Asha opens a book order in one tab and a different order in another. Both tabs share the same login session. If we store a single “current order” in that session, the second tab can replace the first tab's choice. Request scope prevents that particular sharing, but a checkout that lasts three requests also needs to remember the order between requests.
+
+Give each order a stable ID. Load that order on each step and verify that it belongs to the signed-in customer. Keep the current calculation local to the request. The order can now outlive a request without forcing two tabs to share one current choice.
+
+For a prototype holding a file or connection, also ask who will close it. Spring generally hands the new instance to the caller without tracking its eventual destruction. Make cleanup explicit.`,
 };

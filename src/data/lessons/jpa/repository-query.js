@@ -41,13 +41,30 @@ export default {
   ],
   related: ["finder", "derived", "jpql", "search"],
   check: [
-    "Why does the test use createQuery(String.class) even though its root is Shelf?",
+    "Why does the query use createQuery(String.class) even though its root is Shelf?",
     2,
     ["The table contains only text", "It also has an ID and version."],
     ["The query returns a SQL string", "Execution produces values."],
     ["It selects the name attribute", "Each result is a String."],
   ],
-  body: `A library search starts as “show me shelf B”. Then the product owner adds optional branch, language and availability filters. An interview answer should explain how the query changes as requirements grow. Start with the smallest result the page needs.
+  body: `A librarian wants a search box. On Monday she asks for the shelf named B. On Tuesday she adds “only in North branch”. On Wednesday she wants to leave either box blank. The answer that seemed obvious on Monday starts losing rows.
+
+## Decide what a blank search means
+
+Here is a slightly larger version of the shelf data. The branch column is an addition for this example.
+
+| ID | Shelf name | Branch |
+| --- | --- | --- |
+| 1 | A | North |
+| 2 | B | North |
+| 3 | B | South |
+| 4 | C | Unassigned |
+
+With only B typed, we expect rows 2 and 3. With only North selected, we expect 1 and 2. With both filled in, only row 2 qualifies. With both blank, this particular screen should show all four.
+
+There is a design surprise even before we write the query. If the result is a dropdown for **choosing a shelf**, two identical B entries are hard to use. Show the branch beside the name and use the ID behind the selection. If the result is just a list of **possible names**, the two Bs might need to collapse into one. Ask which screen you are building.
+
+For the first example below we deliberately request the names alone. We will then build the condition in smaller pieces.
 
 ## Pick the data shape before the API
 
@@ -80,6 +97,14 @@ query.select(shelf.get("name"))
 
 Add conditions to a list only when a filter is present. Combine them once using \`builder.and(...)\`. Calling \`where(...)\` repeatedly can replace the earlier restriction. The string \`"name"\` can still contain a typo. Generated metamodel attributes can give stronger compiler checks.
 
+## Why the last filter can cancel the first
+
+Suppose you first call \`query.where(nameIsB)\` and later call \`query.where(branchIsNorth)\`. You intended “B and North”. With Criteria the later restriction replaces the earlier one. On our four rows you will unexpectedly see A too. A was never named B, but it belongs to North.
+
+Build a list of conditions. If the name box has text, add a name condition. If there is a branch selection, add a branch condition. Pass their conjunction once. If there are no conditions, leave the query unrestricted. When you finish, \`em.createQuery(query).getResultList()\` runs the query and obtains the rows.
+
+Do not turn an empty branch box into “branch equals null”. In SQL a comparison with null using an ordinary equals sign does not become true. \`IS NULL\` explicitly selects the unassigned shelf, which is yet another requirement. An absent filter should simply impose no restriction.
+
 ## Where Spring Data fits
 
 A Spring Data repository can derive a straightforward query from a method name such as \`findByBorrower(String borrower)\` on Loan. For a fixed custom query, \`@Query\` keeps JPQL close to the method. For many combinations, Criteria or a Spring Data Specification lets you reuse conditions. Spring Data builds the repository implementation, and Hibernate ultimately translates the persistence operations into database work.
@@ -88,5 +113,7 @@ A Spring Data repository can derive a straightforward query from a method name s
 
 ## Debug results disappearing with optional inputs
 
-Create A and B. The test selects only B. Now add an optional condition with no supplied value. Does missing mean match everything, match rows whose column is null, or reject the request? Those are three contracts. Test the chosen rule separately. Use generated SQL and the database plan to investigate cost when the filter is present and absent.`,
+When a query returns too few rows, write down which IDs should survive each condition. With B we start from 2 and 3. Adding North should remove 3. If row 2 disappears too, check the value bound for the branch, whether extra restrictions were added and whether a join removed rows. This small exercise gives you evidence before you try a different query style.
+
+A second page of results needs predictable order. Sorting by name alone leaves our two Bs tied. Add the unique ID as a final tie-breaker so the order is unambiguous for the same data.`,
 };

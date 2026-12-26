@@ -49,11 +49,11 @@ export default {
   ],
   related: [],
   check: [
-    "Both lab POSTs are authenticated. What changes on the successful one?",
+    "Both renewal requests identify Meera. What changes on the successful one?",
     1,
     ["The member becomes a staff user", "Both use Meera."],
     [
-      "The test supplies valid CSRF evidence",
+      "The form supplies a valid CSRF token",
       "The filter can accept the protected write.",
     ],
     ["The endpoint changes to GET", "Both calls remain POST."],
@@ -70,6 +70,20 @@ Renew|POST|The browser sends a write. A protected flow also supplies the expecte
 Check|Allow or deny|The CSRF filter checks the submitted token against the expected token before the operation proceeds. Authentication and authorization still matter.
 ~~~
 
+## Two envelopes arrive with Meera's name on them
+
+Meera signs in. The server keeps her login information in a session and gives the browser a session cookie. Think of it as a reference number. On later requests the browser can send it automatically when the cookie rules allow.
+
+When Meera opens the renewal form, the application also makes a CSRF token available to the form. On submission the form sends that value back in a field or a header. The server checks whether it corresponds to the value it expects.
+
+| Request to our protected renewal route | Session identifies Meera | Valid CSRF token supplied | Result assuming permission |
+| --- | --- | --- | --- |
+| Original form submitted correctly | Yes | Yes | Renewal can proceed |
+| Form lost its hidden field in a redesign | Yes | No | Refused |
+| Form left open across a session change | New session | Old token no longer valid | Refused |
+
+A browser can sometimes attach login information even to a request initiated elsewhere. A different site ordinarily cannot read the protected form's token. That is why requiring a valid token supplied with the action adds protection. It does not prove that a human read every word or meant to click a button.
+
 ## Compare requests that differ by one thing
 
 ~~~java
@@ -80,6 +94,12 @@ api.perform(post("/renew").with(user("meera")).with(csrf()))
 ~~~
 
 The helper \`user()\` supplies the same signed-in identity twice. \`csrf()\` adds valid test evidence. The first request stops at the CSRF filter before our renewal method runs. In the second request the controller can read the name Meera from Authentication. This lab isolates filter behavior. It does not simulate a real browser login.
+
+## Why the catalog link still works
+
+Opening the catalog uses GET. Spring Security's usual CSRF policy leaves safe methods such as GET alone. Renewal changes the due date, so it belongs on a state-changing method such as POST. The fact that the catalog opened tells us very little about whether the renewal form includes the right field.
+
+What if we change renewal to GET because that appears to fix the screen? A browser, link preview or crawler might follow a link simply to display it. Following a link should not extend a loan or transfer money. Keep the operation on the correct method and repair the missing protection in the form.
 
 ## Decide which credentials travel automatically
 

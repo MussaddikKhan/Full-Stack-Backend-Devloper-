@@ -30,7 +30,7 @@ export default {
         "Write an outbox row with the business changes, then publish asynchronously with duplicate-safe handling.",
     },
   ],
-  body: `Borrowing a book changes two things. A copy becomes unavailable and a loan appears in the student’s history. If the second write fails, the first one must not remain committed. Define that boundary in the service that owns the complete operation.
+  body: `Suppose your manager asks, “Can you guarantee that we never lend the same book twice?” You point to \`@Transactional\`. She asks a smaller question. “What exactly does that guarantee if two people borrow at the same time?”
 
 ## The book nobody borrowed
 
@@ -44,6 +44,19 @@ Insert fails|Rollback|Undo the claim along with the failed operation. Another re
 
 A **transaction** is a group of database operations we ask the database to finish together. This solves the half-finished loan. It leaves a second question. How do we stop two successful callers each believing they own the same copy? We will need to control concurrent updates as well.
 
+## Four different promises in the word ACID
+
+You might hear that databases provide ACID transactions. Instead of reciting the four words, ask four questions about copy 42.
+
+| Question | Property | What to look for |
+| --- | --- | --- |
+| Can the claim survive a failed loan insert in the same rolled-back transaction? | Atomicity | Both changes are undone together |
+| Can a loan reference a student that does not exist? | Consistency | A declared foreign key can enforce that rule |
+| Can another checkout interfere while this one is running? | Isolation | The isolation level and the operations we choose decide what is possible |
+| After a successful commit, should a restart lose the loan? | Durability | A durable database preserves committed changes under its configured guarantees |
+
+Two qualifications matter. The database cannot invent a missing business rule. If you never enforce the one-active-loan rule, two perfectly valid inserts might both commit. And the temporary in-memory database in the teaching application is deliberately discarded at restart. Use persistent storage when you need the last promise across restarts.
+
 ## The transaction boundary
 
 ~~~java
@@ -55,9 +68,21 @@ public void borrow(long copyId, Student member) {
 }
 ~~~
 
-Assume \`checkOut\` rejects an unavailable copy. When a caller enters through the Spring transaction proxy, the default propagation starts a database transaction or joins an existing one. The loaded copy is managed. Hibernate notices its changed state during dirty checking. Both changes participate in the same transaction if the repositories use the same transaction manager and resource.
+Assume \`copy.checkOut()\` rejects an unavailable copy. When a caller enters through the Spring transaction proxy, the default propagation starts a database transaction or joins an existing one. The loaded copy is managed. Hibernate notices its changed state during dirty checking. Both changes participate in the same transaction if the repositories use the same transaction manager and resource.
 
 **Flush** sends pending SQL to the database. **Commit** finalizes the transaction. A constraint may fail at flush or commit after the method body has finished. Even an executed update can still roll back. A service that catches a problem and returns success can mislead the caller.
+
+## What does isolation change?
+
+Say Asha has set the flag to unavailable but has yet to commit. Kabir sees that uncommitted value and gives up. Asha then rolls back. Kabir acted on something that never became permanent. That is a **dirty read**. READ COMMITTED prevents it.
+
+Now let Kabir read “available”. Asha commits her checkout. Kabir reads again in the same transaction and now sees “unavailable”. If allowed by the isolation level, that change between two reads of the same row is a **non-repeatable read**.
+
+Finally, Kabir counts all available copies on shelf 5. Another user commits a new copy on that shelf. Repeating the same search now returns an additional matching row. That new member of the result set is a **phantom**.
+
+Database engines implement isolation differently. Even a stable view of old data does not give a customer a reservation. We still need a rule that decides whether a write based on an earlier observation may succeed.
+
+> Ek checkout aadha reh gaya, toh dono writes ek transaction mein thi ya nahi dekho. Do logon ko ek hi copy mil gayi, toh dekho dono ko claim karne ki permission kaise mil gayi. Dono bugs alag hain.
 
 ## Two readers, one old version
 
@@ -69,7 +94,7 @@ SET available = false, version = 5
 WHERE id = 7 AND version = 4;
 ~~~
 
-The first transaction changes a row. After that commit the second cannot match version 4. The provider detects a conflict. Roll back the failed attempt, including any inserted loan, and return a clear conflict response. Do not retry blindly: the business fact may have changed.
+The first transaction changes a row. After that commit the second cannot match version 4. The provider detects a conflict. Roll back the failed attempt, including any inserted loan, and return a clear conflict response. Check the new availability before deciding whether another attempt makes sense.
 
 ## Choose a strategy
 
@@ -85,5 +110,9 @@ Start at the caller. Spring normally puts a wrapper, called a proxy, in front of
 
 Next inspect how the failure leaves the method. If the code catches an exception and returns “failed” like an ordinary success, Spring may have no reason to roll back unless rollback has already been requested. By default an unchecked exception escaping the transactional call triggers rollback, while a checked exception generally needs an explicit rollback rule.
 
-Finally run two independent transactions against the same available copy. Hold the first open while the second tries to claim it. After completion, verify one active loan, its actual borrower and an unavailable copy. One test checks failure halfway through a request. The other checks interference between requests.`,
+Finally run two independent transactions against the same available copy. Hold the first open while the second tries to claim it. After completion, verify one active loan, its actual borrower and an unavailable copy. One test checks failure halfway through a request. The other checks interference between requests.
+
+## What if a receipt email fails?
+
+The database can undo a loan insert. It cannot recall an email a third party already delivered. If we send email first and the database fails later, Asha has a receipt for a loan that never existed. Record the loan and a pending notification together. A worker can deliver the notification after commit. Give it a stable ID so a retry can be recognized if the worker loses the delivery response.`,
 };

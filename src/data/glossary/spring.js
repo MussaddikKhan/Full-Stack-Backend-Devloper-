@@ -1,4 +1,28 @@
 export const annotations = {
+  "@ComponentScan":
+    "Ask Spring to look through selected packages for classes to register as beans.",
+  "@SpringBootConfiguration":
+    "Marks the main configuration class of a Spring Boot application.",
+  "@EnableAutoConfiguration":
+    "Let Boot consider built-in configurations and use those whose conditions match this application.",
+  "@Validated":
+    "On this configuration properties class, request validation of the bound values at startup.",
+  "@NotNull":
+    "Require a value to be present. Zero is a value, so this rule alone does not reject it.",
+  "@Positive":
+    "Require a number greater than zero if supplied. Pair with @NotNull when omission is invalid too.",
+  "@CachePut":
+    "Run the method and put its result under the chosen cache key after a successful call.",
+  "@CacheEvict":
+    "Remove entries from the selected cache so later reads can load new data.",
+  "@EnableAsync":
+    "Enable Spring's handling of annotated asynchronous methods on managed components.",
+  "@Query":
+    "Declare the query for a Spring Data repository method. By default in Spring Data JPA it uses entity and attribute names.",
+  "@JoinColumn":
+    "Name a database column used to connect two records, such as student_id on a loan.",
+  "@Enumerated":
+    "Choose how a Java enum is represented in storage, for example by name or ordinal position.",
   "@Controller":
     "A Spring web component. Its methods can return a view name for HTML or use response body handling.",
   "@ResponseBody":
@@ -73,6 +97,24 @@ export const annotations = {
   "@WebMvcTest": "Load MVC-related components for a focused web test.",
 };
 export const springTypes = {
+  SpringApplication:
+    "Boot launcher class. Its static run() method starts your application and returns the Spring context.",
+  BeanFactoryPostProcessor:
+    "An interface for changing bean definitions before Spring creates ordinary application objects from those definitions.",
+  NoSuchBeanDefinitionException:
+    "Spring could not find a bean matching the name or type requested. Check registration, scanning, profiles and qualifiers.",
+  ApplicationRunner:
+    "Boot interface for a startup task. Boot calls its run() method after creating the context and before announcing application readiness.",
+  FilterChainProxy:
+    "Spring Security component that picks the first matching security filter chain for a servlet request.",
+  AuthenticationManager:
+    "The interface Spring Security asks to authenticate a request using the supplied credentials.",
+  UserDetailsService:
+    "An interface for looking up the account information needed during username-based login.",
+  DaoAuthenticationProvider:
+    "A Spring Security provider that checks an account obtained through UserDetailsService and verifies the password with a PasswordEncoder.",
+  UnexpectedRollbackException:
+    "Spring tried to commit a transaction that had already been marked for rollback. Look earlier in the request for the first failure.",
   JpaRepository:
     "Spring Data JPA interface for repositories. The entity type and ID type determine which objects and keys its methods accept.",
   AnnotationConfigApplicationContext:
@@ -117,6 +159,13 @@ export const springTypes = {
     "Holds current authentication information that the application can use for access decisions.",
 };
 export const springTerms = {
+  JPA: "Jakarta Persistence, formerly Java Persistence API. It specifies how to map Java objects to stored data and manage them through an EntityManager.",
+  JPQL: "Jakarta Persistence Query Language. Its queries describe Java entities and their mapped attributes. The provider translates them for the database.",
+  DTO: "Data transfer object. A small shape containing only the values an operation needs to send or receive.",
+  ETag: "An HTTP response tag identifying a particular representation. Clients can send it back to check whether their copy is still current.",
+  JDBC: "Java Database Connectivity. The Java API for sending SQL to a database through a driver and reading the results.",
+  "rollback-only":
+    "A transaction marked this way must be undone even if the surrounding Java method reaches its return statement.",
   IoC: "Inversion of control. A framework or caller takes charge of decisions such as constructing and connecting objects.",
   "persistence context":
     "Tracks managed entities. Within one context a particular entity type and ID normally point to the same managed instance.",
@@ -134,6 +183,22 @@ export const springTerms = {
 };
 
 export const springMethods = {
+  "em.find(Book.class, 7L)":
+    "Ask this persistence context for Book 7 by primary key. A missing book gives null.",
+  "em.refresh(cached)":
+    "Overwrite this managed object's local fields with the database state visible to the current transaction.",
+  "tickets.getObject()":
+    "Ask the provider for a ticket now. The scope of Ticket determines whether this gives a new object.",
+  "desk.label(7)":
+    "Call the label method on the desk for book 7. The desk looks up the title and formats the result.",
+  "desk.catalog()":
+    "A method generated by the Desk record. It returns the existing Catalog reference stored when the desk was constructed.",
+  "copies.claim(42)":
+    "Ask the repository to mark copy 42 unavailable only if it is available. Read the returned row count to see whether the claim succeeded.",
+  "encoder.matches()":
+    "Ask the selected PasswordEncoder to check a supplied password against its stored representation.",
+  "UserDetailsService.loadUserByUsername()":
+    "Look up a user by the supplied name through a UserDetailsService implementation. This lookup alone does not verify the password.",
   "em.persist(book)":
     "Make the new book managed by this EntityManager. The method returns void. The INSERT can happen later.",
   "em.merge(book)":

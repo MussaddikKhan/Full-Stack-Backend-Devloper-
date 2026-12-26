@@ -77,13 +77,37 @@ var ids = em.createQuery(
 
 The ID resolves ties between equal names. A second query uses \`where s.id in :ids\` and fetches the collection. An IN clause does not promise the input list order. Repeat the same stable sort or reconstruct the order from the first ID list. Return an empty page immediately if there are no IDs.
 
-## Read the lab as a starting point
+## Turn five rows back into two cards
 
-The runnable test starts with one book per shelf, so A and B are easy to inspect. Change the seed helper in a local copy to add three more volumes when the name is A. Run just \`pageThenFetch\`. Add an assertion that A contains four volumes. The number of shelves must stay two.
+Give A the ID 17 and B the ID 4. The first query returns **[17, 4]** because we sorted by name. The second query may hand us the following rows in a completely different order.
+
+| Shelf ID | Book |
+| --- | --- |
+| 4 | B1 |
+| 17 | A1 |
+| 17 | A2 |
+| 17 | A3 |
+| 17 | A4 |
+
+Group by shelf ID. We now have a group containing one book for 4 and a group containing four for 17. Walk the **first** list again. Pick group 17, then group 4. That gives A with four books followed by B with one. If the books inside each card need a particular order, define that order separately.
+
+Why not just add DISTINCT? Look at the last four rows. All four contain 17, but their book data differs. SQL cannot discard three of them without losing information the page requested.
+
+## A second trap in the page count
+
+The complete catalog has A with four books, B with one and C with one. Counting joined rows gives six. With a page size of two, the app might promise three pages. But the user is paging shelves. There are three shelves, so there should be **two pages**, with C alone on the second.
+
+Count shelves matching the same selection rule as the ID query. If a join can repeat a shelf, count distinct shelf IDs as appropriate. For a simple “Load more” screen you may be able to fetch one additional parent ID to detect a next page and skip the total count entirely.
+
+## A small example can disguise the mistake
+
+With exactly one book per shelf, the number of joined rows happens to equal the number of shelves. Both the broken query and the correct one can show the same page. The shelf with four books is the example that separates them. Include an empty shelf as well if the product should display one.
 
 > Page size ka matlab pehle fix karo. Do shelves chahiye toh pehle do shelf IDs nikaalo. Unki books kitni hain, usse page size change nahi hona chahiye.
 
 ## Deal with a catalog changing under you
 
-Between the two statements, another transaction might rename or delete a shelf. Decide whether this page can tolerate that change or needs a consistent read snapshot. For large offsets, keyset pagination can continue from the last seen name and ID using a matching index. Recheck search conditions and permissions on every page. If a single collection can grow without bound, give it its own paginated endpoint.`,
+Between the two statements, another transaction might rename or delete a shelf. Decide whether this page can tolerate that change or needs a consistent read snapshot. For large offsets, keyset pagination can continue from the last seen name and ID using a matching index. Recheck search conditions and permissions on every page. If a single collection can grow without bound, give it its own paginated endpoint.
+
+For example, two shelves can share the name Science. If the last shelf on page one was Science with ID 17, the next page should include another Science with ID 22. A condition that asks only for names after Science skips it. Continue with names after Science **or** the same name and a greater ID, using the same ascending order as the original page.`,
 };

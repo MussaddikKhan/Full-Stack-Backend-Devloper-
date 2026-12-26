@@ -40,7 +40,7 @@ export default {
         "No sensitive fields in the response and no business change, including side effects.",
     },
   ],
-  body: `A login establishes who you are. It does not give you access to every wallet. Consider a valid user with account 7 requesting the URL for account 8. The request looks legitimate to a system that checks only the token.
+  body: `Imagine the interviewer hands you a marker. “Our banking app has one endpoint for viewing a wallet. Walk me through a request from Asha's phone until a balance appears. Then explain how you keep Kabir's balance private.” Start with the one decision every layer has to preserve.
 
 ## A valid pass at the wrong door
 
@@ -64,6 +64,29 @@ Filter chain|Validate|The configured resource server checks the signature, trust
 Principal|Identity|The verified subject becomes part of the request security context. Use a stable identifier for account ownership.
 Service|Permission|The query restricts lookup to the caller’s permitted wallets. An unrelated user cannot request a balance just by knowing the ID.
 ~~~
+
+## Draw the request with real values
+
+Assume Asha's verified account identifier is 3. Here is the entire wallet table for this example.
+
+| Wallet | Owner | Balance |
+| --- | --- | --- |
+| 7 | 3 | ₹520 |
+| 8 | 8 | ₹900 |
+| 9 | 3 | ₹120 |
+
+The controller receives \`GET /wallets/7\`. The number 7 identifies a wallet. The number 3 comes from the authenticated account. Those values play different roles. Comparing 7 with 3 would reject Asha's valid request.
+
+~~~sql
+select id, balance
+from wallet
+where id = :requestedWallet
+  and owner_id = :verifiedAccount
+~~~
+
+For wallet 7 and account 3, both conditions match. For wallet 8 and account 3, no row matches. The database does not need to send Kabir's balance to the service for the service to decide what to hide.
+
+The login system may supply an external subject instead of account number 3. Resolve it under the correct trusted issuer to a stable internal identity, or carry the appropriate issuer and subject through your lookup. The short example below assumes one trusted issuer and a repository using that subject directly.
 
 ## Express the resource boundary
 
@@ -98,5 +121,21 @@ Run a small set of requests against the same protected route.
 
 A resource policy may use 403 for denial or 404 to avoid disclosing whether a private wallet exists. Pick one policy and verify the body too. A denial containing Kabir’s balance is still a leak.
 
-A plain JUnit test with a fake repository can exercise the ownership rule. A web test with a simulated user checks routing and access rules. To check signatures, issuer, intended audience and expiry, include the real authentication integration. Finally run the two-account case with stored records to catch a query that forgot to filter by owner.`,
+A plain JUnit test with a fake repository can exercise the ownership rule. A web test with a simulated user checks routing and access rules. To check signatures, issuer, intended audience and expiry, include the real authentication integration. Finally run the two-account case with stored records to catch a query that forgot to filter by owner.
+
+> URL mein wallet 7 hai aur login se account 3 mila. Ye alag cheezon ke IDs hain. Sawaal ye hai ki wallet 7 ka owner kaun hai, aur kya us account ko ye kaam karne ki permission hai?
+
+## The follow-up that changes the design
+
+“Asha can now share a statement with her accountant for one week. Can we just give the accountant access to her wallet?”
+
+A statement is one document over a particular reporting period. A live wallet is a changing financial account. Giving access to the whole wallet grants much more than the requirement describes.
+
+Record a permission linking the accountant, the statement, the allowed action and the expiry. Check it when the file is requested. If statement preparation runs in a background job, a successful check on Monday does not guarantee the accountant still has access when the download becomes ready on Friday. Handle revocation and expiry at the point of access.
+
+## A short answer you can give at the whiteboard
+
+“I take the wallet ID from the request and the caller's identity from verified authentication. I check the operation the caller is allowed to perform, then restrict the lookup to the requested wallet and that caller's permitted accounts. I return only the fields needed for this view. I use the same rule for history and downloads, and I check the case where a signed-in customer requests another customer's wallet.”
+
+If asked how you know the rule works, use accounts 3 and 8 from the table. You can now explain why wallet 9 should succeed for Asha, why wallet 8 should fail and why those two decisions should still hold when the request comes through an export feature.`,
 };

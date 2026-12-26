@@ -61,7 +61,21 @@ export default {
     ["Allow every endpoint", "The issuer can serve more than one API."],
     ["Ask the user to change a display name", "The failure concerns audience."],
   ],
-  body: `Two services share a trusted identity provider. A member signs in successfully and presents a token intended for payroll to the library API. It is recent and the issuer is familiar. Should the library use it? Start with who issued the token, who should receive it and what it allows.
+  body: `The college runs a library and a payroll portal. Both trust the same sign-in service. A perfectly valid payroll access token arrives at the library API. The name is familiar and the expiry is tomorrow. Why should the library still refuse it?
+
+## Who needs to learn what?
+
+Imagine Meera opens a library app run by a college partner. The app wants to show her loans. Meera should sign in with the college and grant the relevant access without handing her college password to the partner.
+
+Three conversations take place. The college verifies Meera. The app receives permission to perform a specific task. The library checks whether the app's request is allowed. Keeping those jobs separate explains the vocabulary.
+
+| Item | Who uses it? | What question does it help answer? |
+| --- | --- | --- |
+| ID token in an OpenID Connect sign-in | The client application | Who signed in to this client? |
+| Access token | The API receiving the request | Is this access intended for my API and what can it do? |
+| Refresh token, if issued | The client presents it to the authorization server | May this client obtain fresh access under the current rules? |
+
+If an interviewer asks whether to send an ID token to the loan API, start with this table. The client was the intended recipient of the identity information. The API needs the appropriate access token for that API.
 
 ## Put the roles in a real flow
 
@@ -75,14 +89,31 @@ Who is it for?|aud|The library requires its own audience. A token addressed only
 Is it usable?|Time + scope|Check expiry and applicable time bounds. Map the allowed scopes, then apply operation and ownership rules.
 ~~~
 
-## Run a claim check with a frozen clock
+## Translate the short claim names
 
-~~~java
-var time = new JwtTimestampValidator(Duration.ZERO);
-time.setClock(Clock.fixed(now, ZoneOffset.UTC));
+A **claim** is a statement carried by a token. Imagine a verified access token with the following values. These are labels for discussion, with times shown in human-readable form.
+
+| Claim | Example | Meaning |
+| --- | --- | --- |
+| \`iss\` | college | The trusted issuer |
+| \`sub\` | member-3 | The subject within that issuer |
+| \`aud\` | library | The intended recipient includes our API |
+| \`exp\` | 11 AM | Expiry |
+| \`scope\` | loans.read | The delegated operation includes reading loans |
+
+At 10 AM the library can continue to its permission checks. Change just \`aud\` to payroll and the library should reject the token. Keep library as audience and ask to renew a loan. Reading a loan and changing its due date are different permissions. Keep the read permission and ask for Dev's private loan. The application still has to check ownership.
+
+All three refusals have different explanations. The wrong audience is an unacceptable credential here. The other two can be authorization decisions after successful authentication.
+
+## What changes after 11 AM?
+
+~~~sequence
+10 AM|Can continue|The token is intended for the library and the time window is open. We still need permission for this operation.
+10:59 AM|Same decision|A token close to expiry can still be within its allowed time. The server checks the current request.
+11:05 AM|Expired|A new request using the same expired token must obtain valid authorization. The fact that the earlier request succeeded does not extend its life.
 ~~~
 
-The test uses a fixed instant so it never sleeps. It builds three **synthetic claim sets**. All have the same issuer and subject. A future expiry with library audience passes. Changing the audience to payroll fails. Keeping library but moving expiry into the past also fails. The test checks claim rules only. It does not sign a token or test a production decoder.
+Assume no clock tolerance. The token must be used before its expiry. At the expiry instant it is no longer valid under that rule. In a deployed system a deliberately small allowance for clock differences may affect the boundary. Reading the fields by eye is useful for understanding the policy. An actual API must verify the token with its configured security library before trusting the contents.
 
 ## Connect rules to the actual API
 

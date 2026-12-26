@@ -41,16 +41,34 @@ export default {
   ],
   related: ["bean-lifecycle"],
   check: [
-    "Where does the test first see closed?",
+    "When does the Index object record the word closed?",
     1,
     ["Inside the constructor", "The context has only begun creation."],
     [
-      "After leaving the context try block",
+      "When the application context closes normally",
       "Closing the context runs the destruction callback.",
     ],
     ["After each getBean()", "A lookup does not destroy the bean."],
   ],
-  body: `The search index loads once and closes a file handle on shutdown. A developer puts everything in the constructor. Then a field supplied by Spring turns out to be null inside that constructor. Follow one instance from creation to shutdown.
+  body: `The library has 10,000 books. On startup we want to build a small index so a title search is fast. We have an Index object. We have a Catalog object. Yet the first attempt to read the catalog throws a NullPointerException. At what instant did we try to use it?
+
+## An object has to exist before Spring can set a field
+
+~~~java
+class Index {
+    @Autowired Catalog catalog;
+
+    Index() {
+        System.out.println(catalog.title(7));
+    }
+}
+~~~
+
+Imagine you are Spring. To assign the field you need the Index instance. To get that instance you must let Java finish its constructor. But the constructor tries to use the field first. A Java reference field starts out null. Execution stops right there.
+
+Move Catalog into the constructor parameter list. Spring must now obtain the catalog **before calling the constructor**. The parameter can be used immediately. This is one practical reason to use constructor injection for required inputs.
+
+What about the index itself? Building it might read thousands of rows. Creating the object and loading those rows are different responsibilities. A small initial check might belong in a callback after injection. Loading a large index deserves a decision about how long startup may take and what readers see if loading fails.
 
 ## Read the timeline in order
 
@@ -73,7 +91,7 @@ static class Index {
 }
 ~~~
 
-Compare the two assertions in the exercise. The first runs inside try-with-resources. The second runs after \`context.close()\`. We still have a reference to Index after shutdown, so we can inspect its list. Calling \`new Index()\` yourself records only created unless you invoke the methods yourself.
+While the context is running, the list contains **created, ready**. After \`context.close()\` it contains **created, ready, closed**. Why is the last entry visible? Closing a context is a lifecycle event. It does not erase every Java reference to its beans. We still have a reference to Index after shutdown, so we can inspect its list. Calling \`new Index()\` yourself records only created unless you invoke the methods yourself.
 
 ## Where do post-processors fit?
 
@@ -82,6 +100,14 @@ A BeanFactoryPostProcessor can adjust definition metadata before ordinary beans 
 When all three initialization styles are configured on distinct methods, the standard order is \`@PostConstruct\`, \`InitializingBean.afterPropertiesSet()\`, then the custom init method. Pick one clear owner for a resource. Calling an external service in every bean initializer can delay startup or turn one slow dependency into a failed deployment.
 
 > Constructor chal gaya matlab object ban gaya. Puri application requests lene ke liye ready hai ya nahi, ye alag sawaal hai.
+
+## Can the library open while the index is loading?
+
+Suppose loading takes 40 seconds. The status page returns 200 after two seconds. At second three a reader searches for Dune and gets an empty list. They have just been told the book does not exist.
+
+One choice is to delay readiness until the first complete index has loaded. Another is to serve searches from the database while building a new index separately. When the new index is complete, replace the old reference safely in one operation. Clearing the live index and refilling it entry by entry exposes a partial catalog to readers.
+
+Which would you pick? If there is no fallback and an empty result could mislead a user, withhold readiness or return a clear temporary error. If the database can handle the extra traffic, the fallback keeps the library usable. The duration of a callback alone tells you very little about that choice.
 
 ## Recover from a shutdown surprise
 

@@ -57,6 +57,20 @@ Separate the catalog title from each physical copy. Book describes an edition. B
 
 Each loan row points to one student. Many loan rows can carry the same student ID. From Loan the relationship is many-to-one. Looking back from Student it is one-to-many. Both descriptions refer to the same foreign key.
 
+## Read the same three rows in two directions
+
+Imagine these are the entire contents of the loan table. A dash means the book has yet to be returned.
+
+| Loan | Student | Copy | Borrowed | Returned |
+| --- | --- | --- | --- | --- |
+| 101 | 3 | 42 | 1 June | 6 June |
+| 102 | 3 | 43 | 2 June | — |
+| 103 | 8 | 42 | 7 June | — |
+
+Start with student 3. Follow all rows with that student number and you get loans 101 and 102. Now start with loan 103. Follow its student number and you reach exactly one student, number 8. You have just read a one-to-many and a many-to-one without adding a second column.
+
+Next ask how many people have borrowed copy 42. Two. Now ask how many people **currently** have it. One. The mapping tells us how rows are connected. The condition on the return date tells us which connected rows we mean. No relationship annotation by itself enforces “only one open loan”.
+
 ## Understand the owning side
 
 ~~~java
@@ -78,6 +92,21 @@ void addLoan(Loan loan) {
 \`mappedBy\` names the Java attribute on the owning side. Here the Loan.student field controls the foreign key. Adding only to the inverse collection can make the object graph look correct until it is reloaded. Set the owning reference as well. The helper synchronizes both in-memory directions. Actual persistence still requires an appropriate persist operation or cascade.
 
 For a student with years of history, loading the entire collection just to show one page is expensive. Keep the loan-to-student link and query loans by student ID when reverse navigation is unnecessary.
+
+~~~unpack
+@OneToMany(mappedBy = "student")
+@OneToMany|Relationship|A single student can be linked to several loans.
+mappedBy|Mapping option|Look at the other side to find which Java attribute controls this relationship.
+"student"|Java field name|Open the Loan class and find its student field. That is where the join column is declared.
+~~~
+
+## A field called student, a column called student_id
+
+Look at the quoted words in the mapping. \`@JoinColumn(name = "student_id")\` is about storage. It names a column in the loan table. The value of \`mappedBy\` is about the other Java object. It must name the field or property that describes the link.
+
+Suppose we rename \`Loan.student\` to \`Loan.borrower\` but keep the database untouched. The join column can still be called \`student_id\`. The other side must now say \`mappedBy = "borrower"\`. That one refactoring is a good way to remember which name belongs where.
+
+What if you remove the list from Student entirely? The foreign key is still there. A repository can still find loans for student 3. You lose the convenience of following the link directly from a Student object, which may be an excellent trade when history spans thousands of rows.
 
 ## Decide what deletion means
 

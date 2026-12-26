@@ -1065,10 +1065,32 @@ article .review {
     border-bottom: 1px solid var(--line);
   }
 }
+.optional-example {
+  margin-top: 24px;
+}
+.optional-example > summary {
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+  padding-block: 8px;
+}
 .spring-lab {
-  border-top: 1px solid var(--line);
-  margin-top: 36px;
-  padding-top: 24px;
+  padding-top: 18px;
+}
+@media (max-width: 560px) {
+  .paper:has(.backend-path) table {
+    min-width: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .paper:has(.backend-path) :is(th, td) {
+    padding: 9px 7px;
+    vertical-align: top;
+  }
+  .paper:has(.backend-path) table:has(th:nth-child(4)) {
+    min-width: 394px;
+  }
 }
 .spring-lab h3 {
   margin: 0;

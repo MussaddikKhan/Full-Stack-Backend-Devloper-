@@ -28,7 +28,9 @@ Choose **Learn → Spring Boot → Spring Core → Start with plain Java**. Foll
 | Hibernate | 5 | 25 | Why does listing three shelves take four SQL statements? |
 | Spring Security | 7 | 30 | Who is signed in and which record may that person read? |
 
-Each of the 41 lessons includes solved questions, follow-ups and an explained self-check. **Run lab** shows an actual test from the [lab project](labs/library-api/README.md), its Maven command and the full source. Several lessons share a test to examine different parts of the same behavior. Run all 35 tests with a full JDK 17 or 21 and Maven 3.9.
+The 41 articles work as a reading path on their own. Trace the same book from a label to a checkout, a database row and a protected account. Try **Last-copy checkout** for a two-reader timeline, **Entity states & merge** for a comparison of Java references, and **Sessions, cookies & CSRF** for a request that fails even though the member is signed in.
+
+Each article leads into solved questions, follow-ups and an explained self-check. The optional code and setup section starts collapsed. **Run lab** opens the matching example from the [lab project](labs/library-api/README.md), its Maven command and the full source. Several lessons share a test to examine different parts of the same behavior. Run all 35 tests with a full JDK 17 or 21 and Maven 3.9.
 
 ```sh
 cd labs/library-api
@@ -41,7 +43,7 @@ The example targets Spring Boot 3.5.11 and Jakarta Persistence. The local loan s
 
 1. On **Lists, sets & queues**, change the input in [LibraryLab.java](public/LibraryLab.java). With a JDK 17 or later, run `java public/LibraryLab.java` in the repository root. Explain which collection keeps duplicate visits.
 2. After **Threads from zero**, use the interactive race timeline. Explain why two students can both receive approval even though the counter ends at zero. Try the monitor and atomic versions of the lab.
-3. In **Spring Boot → Lab · Build a loan API**, download the local project. The [lab guide](labs/library-api/README.md) covers setup. Run the tests, inspect the SQL and add a read endpoint. The example uses H2, dummy identities and ephemeral data.
+3. In **Spring Boot → Last-copy checkout**, download the local project. The [lab guide](labs/library-api/README.md) covers setup. Run the tests, inspect the SQL and add a read endpoint. The example uses H2, dummy identities and ephemeral data.
 4. Use **Résumé & projects** to distinguish work you can demonstrate from an idea for a future extension. Rehearse an example with a failure, a change and a measured result.
 
 ### Start locally

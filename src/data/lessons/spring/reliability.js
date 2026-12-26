@@ -76,6 +76,20 @@ Publish|Notification|A worker sends recorded events later. The receipt does not 
 
 A read followed by a separate insert is vulnerable to a race. Let the database decide which transaction claims the key. For a request still in progress, return a status resource or wait within a fixed budget. Reject a different payload for an already used key.
 
+## Three callers reuse a key
+
+An **idempotency key** is a label for one intended operation. For a payment, repeating that intent should have the same financial effect as doing it once. It does not mean that every response must arrive at the same time or contain an identical status while the first attempt is still running.
+
+| What the server already knows about A7 for Asha | Next request | Safe response |
+| --- | --- | --- |
+| ₹520 to the library completed | Same amount and recipient | Return the existing receipt |
+| ₹520 to the library still pending | Same amount and recipient | Report that it is pending and show where to check |
+| ₹520 to the library completed | ₹520 to a different recipient | Reject the conflicting use of the key |
+
+The last row explains why the amount alone is insufficient. Keep the fields that define the action, including currency and destination. Scope the lookup to the caller. A second customer using the same short example key must never see Asha's receipt.
+
+How long should we remember it? At least cover the documented retry window and account for delayed delivery. If a device can send an old request tomorrow and the service forgets the key tonight, the guarantee has a gap.
+
 ## Separate the important path
 
 A database transaction cannot unsend an HTTP call. If another provider moves the money, store a pending transfer and use the provider’s duplicate protection. A timeout means **unknown outcome**. Reconcile by looking up the original reference before deciding whether to repeat or reverse anything.
@@ -87,6 +101,14 @@ For local notifications, insert a row in an outbox table in the same transaction
 A timeout bounds a single attempt. A retry can recover a transient problem when repetition is safe. Backoff adds delay between attempts. Random jitter prevents many clients retrying at exactly the same time. A circuit breaker temporarily stops calls after repeated failures. A separate pool or concurrency limit stops one failing dependency from consuming all request workers.
 
 A cache can serve a recently viewed book description. The cached balance is not authority to spend. Every fallback needs a statement about how stale the data may be and which decisions it may influence.
+
+## Spend a one-second deadline on paper
+
+Assume the caller gives us 1,000 ms. We reserve 100 ms to finish our own work. The first call takes 600 ms before giving up. We spend another 100 ms waiting before retrying. That leaves **200 ms** for the next attempt. A new 600 ms wait would exceed the original promise even though each attempt obeyed its own timeout.
+
+Now suppose the gateway tries three times, our service tries three times for each incoming call, and the HTTP client underneath it also makes three attempts. One customer action can produce up to **27 calls** to an already struggling dependency. Pick one layer to own retries, cap the total time and repeat only when the outcome can be established safely.
+
+> Phone ko receipt nahi mili. Isse sirf reply ka pata chalta hai. Paise kate ya nahi, uska jawab payment record dega.
 
 ## What made one request take two seconds?
 
