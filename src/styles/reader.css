@@ -447,6 +447,9 @@ progress::-webkit-progress-value {
   margin-bottom: 18px;
 }
 .reader .outline button {
+  justify-content: flex-start;
+  width: 100%;
+  overflow-wrap: anywhere;
   border-left: 2px solid var(--line);
   padding: 9px 0 9px 15px;
   font-size: 14px;
@@ -458,13 +461,6 @@ progress::-webkit-progress-value {
   border-color: var(--blue);
   color: var(--blue);
   font-weight: 650;
-}
-.reader .outline button.jump {
-  border: none;
-  color: var(--blue);
-  padding-left: 0;
-  margin-top: 20px;
-  font-weight: 600;
 }
 .reader .open-syllabus {
   display: none;
@@ -688,34 +684,10 @@ article .review {
 .checkpoint div[aria-live] p {
   margin-bottom: 0;
 }
-.reader .bottom button {
-  font-weight: 600;
-}
-.reader .paper .exercises dialog p {
-  font-size: 16px;
-  margin-top: 8px;
-}
-.reader .paper .exercises dialog h2 {
-  font-size: 26px;
-  margin-top: 15px;
-}
-.reader .paper .exercises dialog .tag {
-  color: #3058d5;
-}
-.reader .paper .exercises dialog .top button {
-  height: 36px;
-  padding: 8px;
-}
-.reader .exercises .item {
-  gap: 20px;
-}
 @media (max-width: 560px) {
   .checkpoint,
   .lab {
     padding: 16px;
-  }
-  .reader .paper .exercises dialog h2 {
-    font-size: 22px;
   }
 }
 .download-lab {

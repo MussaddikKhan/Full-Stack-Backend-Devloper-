@@ -81,6 +81,19 @@ export default {
   ],
   body: `A server allocates thousands of objects per second. Its memory chart looks like a saw. Before increasing the heap, compare how much data survives similar collection cycles under comparable traffic.
 
+## Read the low points of the graph
+
+Picture a library desk where every request needs a sheet of paper. You use 100 sheets, clear the desk and repeat. What if there are 20 sheets left after the first cleanup, 40 after the second and 60 after the third? The growth after cleanup deserves a closer look.
+
+~~~unpack
+requests.add(new byte[1024]);
+requests|List|In the experiment this list stays reachable across three batches.
+.add|Method|Keep another reference. Finishing the loop does not remove the list entries.
+new byte[1024]|Allocation|One more array containing 1 KiB of data. A hundred iterations add 102,400 data bytes.
+~~~
+
+After three batches we can account for 307,200 data bytes. The actual memory used is larger because arrays have headers and the list itself needs space. Calling \`requests.clear()\` removes references from the list. A count of zero proves the list is empty. It cannot tell you when the JVM reclaimed those bytes.
+
 ## Distinguish allocation from retention
 
 A temporary request can create many objects that die quickly. A leak keeps objects reachable long after the program needs them. Follow references from roots such as live thread stacks and static fields of live classes. A cycle of objects with no path from a root can still be collected.
@@ -112,7 +125,11 @@ public class CacheGrowth {
 0
 ~~~
 
-The program reports the known byte payload reachable through this list, excluding headers and other memory. Move clear inside the loop after printing. The peak now stays at one batch. This demonstrates a change in retention without depending on when GC runs.
+Each batch creates 100 arrays of 1,024 bytes. After batch one the list can reach 102,400 bytes of array data. Nothing removes that batch, so the next two totals are 204,800 and 307,200. These are calculated payload sizes. Object headers and the list itself would need additional memory.
+
+The last line uses a different unit. It prints the number of entries after \`requests.clear()\`. An empty list no longer keeps the arrays reachable, though the backing array used by the list can still have spare capacity.
+
+Move \`requests.clear()\` just after each batch print and run again. The three payload lines should now all be 102,400. You have kept the same amount of allocation while reducing the amount retained between batches. These two problems need different fixes.
 
 > Memory peak dekh ke leak decide mat karo. Same workload ke baad baar-baar dekho ki kaunse objects abhi bhi reachable hain aur kisne unko pakad rakha hai.
 

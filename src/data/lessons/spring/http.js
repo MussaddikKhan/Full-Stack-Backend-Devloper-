@@ -48,6 +48,18 @@ export default {
   ],
   body: `A student taps Borrow. The phone knows a copy ID, the server knows the signed-in student and the database knows whether the copy is available. We need one contract connecting all three.
 
+## Where does copy 42 go?
+
+HTTP is the language the phone and server use to exchange a request and a reply. The phone sends a method, an address and sometimes a body. The server replies with a status code and often some data. For a loan, the phone needs a reliable way to tell whether it should show a receipt.
+
+~~~sequence
+Phone|POST /loans|POST asks the server to process a new loan. A small JSON document in the body carries the number 42.
+Controller|copyId = 42|Spring matches the route and turns the body into a Java object. Input validation can reject a missing or invalid number here.
+Service|201 or 409|The service checks the shared copy. The web layer turns a successful creation into 201 or an availability conflict into 409.
+~~~
+
+A positive number can pass validation even if another student took the copy a second ago. The controller can check the **shape** of the request. The decision about this copy must use current information where the loan is recorded.
+
 ## Agree on the HTTP exchange
 
 ~~~text
@@ -102,7 +114,17 @@ Map domain errors to consistent responses in \`@RestControllerAdvice\`. Include 
 
 > Validation batata hai input ka format sahi hai ya nahi. Service batati hai ki is student ko abhi ye book mil sakti hai ya nahi.
 
-## Test the boundary
+## Find the first layer that could reject the request
 
-In MockMvc, submit malformed JSON, then a valid body with a negative ID, then a valid positive ID. Check status and response fields. For invalid input verify the service was never called. A mocked service cannot prove two transactions behave correctly. We will test that separately with a real database.`,
+Imagine the phone shows a 400 response and the first breakpoint inside \`borrow()\` never fires. The request could have reached the server perfectly well. Spring has to turn the body into a BorrowInput and validate it **before** calling your method.
+
+For an authenticated user, send these bodies to the same endpoint using MockMvc, Spring’s way of exercising the web layer in a test.
+
+| Body | First decision | Should the loan service run? |
+| --- | --- | --- |
+| \`{"copyId":}\` | Invalid JSON cannot be read | No |
+| \`{"copyId":-1}\` | The number is readable but fails the positive-ID rule | No |
+| \`{"copyId":42}\` | Valid input. Check availability | Yes |
+
+For copy 42, make the test service first return loan 101. The expected result is 201 and a Location header pointing to \`/loans/101\`. Next make it report that the copy is taken. A mapped conflict should return 409. This proves the response mapping. To prove that two callers cannot claim the same copy, run through the actual service and database in the workshop.`,
 };

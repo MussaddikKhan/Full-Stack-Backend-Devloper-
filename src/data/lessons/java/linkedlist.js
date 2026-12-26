@@ -20,7 +20,7 @@ export default {
       section: "LinkedList",
       title: "Which methods let LinkedList act like a queue?",
       answer:
-        "offerLast appends and pollFirst removes the oldest entry. Both operate at known ends.",
+        "offerLast() appends and pollFirst() removes the oldest entry. Both operate at known ends.",
       followUp: "Why avoid storing null in that queue?",
       reply: "A null poll result would be ambiguous with an empty queue.",
     },
@@ -37,9 +37,9 @@ export default {
     {
       id: "linkedlist-4",
       section: "LinkedList",
-      title: "What does getFirst do on an empty LinkedList?",
+      title: "What does getFirst() do on an empty LinkedList?",
       answer:
-        "It throws NoSuchElementException. peekFirst returns null instead.",
+        "It throws NoSuchElementException. peekFirst() returns null instead.",
       followUp: "When is throwing useful?",
       reply:
         "When emptiness violates an invariant and silently skipping an item would hide a bug.",
@@ -53,6 +53,19 @@ export default {
     ["C", "You would move forward with next for C."],
   ],
   body: `A playlist editor already has a cursor halfway through a song list. Inserting beside that cursor and inserting at a number supplied by a client sound identical. Their costs are different.
+
+## Insert a song without losing your place
+
+Start with songs A and C. Put your finger between them. To insert B, the playlist must connect A to B and B to C in both directions. The interesting cost is finding the gap in the first place.
+
+~~~unpack
+ListIterator<String> cursor = songs.listIterator(1);
+ListIterator<String>|Interface|A movable position in a list. It lets us go backwards as well as forwards and can support edits.
+cursor|Variable|Think of the cursor as a gap between songs. It is still before C.
+songs.listIterator(1)|Method call|Find the position whose next element has index 1. Reaching it can require walking through links.
+~~~
+
+Calling \`cursor.add("B")\` puts B before the cursor. The gap now sits between B and C. That explains why \`cursor.next()\` returns C. Repeatedly asking for a fresh position by number would throw away the work we did finding the gap.
 
 ## Draw the references
 
@@ -86,13 +99,17 @@ A
 [B, D]
 ~~~
 
-A ListIterator sits in a gap. Initially the gap is between A and C. After add it is between B and C. Next crosses C and returns it. The subsequent set replaces that last returned value with D. Only after finishing with the cursor do we remove from the front.
+After insertion the gap is \`A B • C\`. The call \`cursor.next()\` crosses C and returns it. That leaves the gap at the end. The next line \`cursor.set("D")\` edits the **last item returned**, so the playlist becomes A, B, D.
+
+Now \`songs.pollFirst()\` takes A out of the list and gives it to the print statement. B and D remain. We have finished with the cursor before changing the list directly.
+
+What if we called \`cursor.set("D")\` immediately after \`cursor.add("B")\`? Insertion leaves no last-returned entry eligible for replacement. Java throws \`IllegalStateException\`. Read an entry with \`next()\` or \`previous()\` first, and make sure you cross the one you intend to edit.
 
 > Position tak pahunchne ka time aur wahan link badalne ka time alag gino. Sirf link badalna constant time hai.
 
 ## Debug a slow loop
 
-In \`for (int i = 0; i < songs.size(); i++) use(songs.get(i));\` each get begins another walk. Summed across the list, this can take quadratic time. Pause a large example in a profiler and look for repeated calls to LinkedList.node. Switch to an enhanced for loop so one iterator continues from the previous position.
+In \`for (int i = 0; i < songs.size(); i++) use(songs.get(i));\` each \`songs.get(i)\` begins another walk. Summed across the list, this can take quadratic time. Pause a large example in a profiler and look for repeated calls to LinkedList.node. Switch to an enhanced for loop so one iterator continues from the previous position.
 
 A linked representation also allocates a node per entry. Following many links can cost more processor cache misses than scanning consecutive array slots. Measure with the actual mix of reads and edits.
 

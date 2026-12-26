@@ -39,6 +39,18 @@ export default {
   ],
   body: `Imagine typing “The student borrowed a” into your phone. It offers “book”. A language model does something related, on a much larger scale. It estimates what pieces of text could come next given the context it has received. That explains both its usefulness and why it can sound confident while being wrong.
 
+## Why a fluent answer can be wrong
+
+Complete “The student borrowed a …” in your head. You might choose book, laptop or calculator. More than one answer sounds natural. Now ask “Which item did Asha borrow yesterday?” A very natural sentence about a book can still be false.
+
+~~~sequence
+Input|The student…|The model receives pieces of text. The exact pieces depend on how its tokenizer splits the input.
+Next piece|book?|It assigns scores to possible next pieces using the text so far. A plausible choice does not prove that a loan exists.
+Repeat|More text|The chosen piece becomes part of the context for the next step. Repeating this can produce a full sentence without any database lookup.
+~~~
+
+For an explanation of the word “loan”, general language knowledge can help. For Asha’s actual loan, first verify who is asking and fetch the permitted record. Then the application can show the record directly or ask for a plain-language explanation.
+
 ## Tokens and context
 
 A **token** is a unit of input or output. A common word may fit in one token. A long identifier, a number or Hindi text may break into several. The exact split depends on the model’s tokenizer. This matters because the model has a finite context window and many providers bill by token count.
@@ -72,9 +84,21 @@ Compare three user requests.
 
 > Model ke paas tumhare database ki live copy nahi hai. Woh fluent jawab de sakta hai, par proof tumhare system ko dena hai.
 
-## First experiment without an API key
+## Check an answer without an API key
 
-Write two sentences of library policy. Ask a friend three questions: one answered directly, one requiring both sentences, and one impossible to answer. Mark the supporting sentence for each claim. Now design the response when support is missing. This tiny exercise is the beginning of an evaluation dataset.
+Imagine these are the only two sentences in the university handbook.
 
-**Interview answer.** “I would use generation to explain verified information. For changing facts I would retrieve the current source. For an action I would require an authorized service. I would evaluate both correct answers and appropriate refusals.”`,
+> A course textbook may be borrowed for seven days. A student may renew a course textbook once for another seven days if nobody has reserved it.
+
+Now read each question as the reviewer of an AI answer. You can do this entirely on paper.
+
+| Student asks | Supported answer | Evidence |
+| --- | --- | --- |
+| How long is the first loan? | Seven days | First sentence |
+| With one allowed renewal, how long in total? | Fourteen days if nobody reserved it | Both sentences and 7 + 7 |
+| What is the late fee? | The supplied policy does not say | Neither sentence mentions money |
+
+An answer of “there is no late fee” would be a factual mistake. No fee was mentioned. That leaves the fee unknown. The second question also tests whether a model drops the condition about reservations while simplifying the wording.
+
+In an interview, explain how you would judge the feature. Keep a set of questions and supporting passages, include missing information, and check each factual claim against its evidence. Use current service data for live availability and an authorized service for any change to a loan.`,
 };

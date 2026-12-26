@@ -20,7 +20,7 @@ export default {
       title: "What happens if I build Set.of with duplicate values?",
       answer:
         "It throws IllegalArgumentException. An ordinary mutable HashSet.add instead returns false on an equal duplicate.",
-      followUp: "Does Set.copyOf require a duplicate-free input list?",
+      followUp: "Does Set.copyOf() require a duplicate-free input list?",
       reply:
         "No. Equal duplicates collapse and one representative is retained.",
       scenario: true,
@@ -39,7 +39,7 @@ export default {
       section: "Set",
       title: "How can I represent roles drawn from one enum?",
       answer:
-        "Use EnumSet.of or EnumSet.noneOf with the role type. It uses a compact bit representation.",
+        "Use EnumSet.of or EnumSet.noneOf() with the role type. It uses a compact bit representation.",
       followUp: "Which order will it use?",
       reply: "Declaration order, regardless of insertion order.",
     },
@@ -52,6 +52,19 @@ export default {
     ["Three", "The first insert changes membership."],
   ],
   body: `An exam portal receives the same application twice. You need the original input for an audit, the distinct IDs for processing and the duplicate IDs for a report. Those are three different outputs.
+
+## Detect the second application
+
+The first application arrives as \`" A "\`. The next is \`"A"\`. To a student these are the same ID. To Java, the spaces are characters. Agree on the rule for cleaning IDs before checking for repeats.
+
+~~~unpack
+boolean first = seen.add(rawId.strip());
+boolean first|Result|True means this call inserted a new entry. False means the cleaned ID was already present.
+seen.add|Set method|Try to put the ID into our set. An equal entry cannot be added twice.
+rawId.strip()|Inner call|Remove surrounding whitespace before the set checks the text. Keep spaces inside the ID if the rules allow them.
+~~~
+
+When \`first\` is false, add the cleaned ID to a second set called \`repeated\`. For three copies of A, the first goes into \`seen\` and the next two both try to enter \`repeated\`. The repeated-ID report contains A exactly once.
 
 ## Turn a rule into a data structure
 
@@ -86,15 +99,25 @@ public class Applicants {
 5
 ~~~
 
-First A enters seen. B follows. The next A is already there so it enters repeated. The last A cannot enter either set twice. We have two distinct repeated IDs but three extra events. For counts per ID use a Map.
+Follow the exclamation mark in \`!seen.add(clean)\`. The first A goes into \`seen\` and returns true. The exclamation mark flips that to false, so nothing enters \`repeated\` yet.
+
+| Cleaned arrival | New in seen? | Repeated IDs so far |
+| --- | --- | --- |
+| A | Yes | Empty |
+| B | Yes | Empty |
+| A | No | A |
+| B | No | A, B |
+| A | No | A, B |
+
+Both sets happen to print the same two letters. They answer different questions. Add a single C to the raw list. It appears only in \`seen\` and the original list’s size grows from 5 to 6. To count **how often** A was submitted, you need a count per ID.
 
 > Repeated IDs do hain, extra events teen hain. Interview mein pehle clear karo ki interviewer IDs maang raha hai ya count.
 
 ## Combine two membership lists
 
-For students in either course, copy one set and call \`addAll\` with the other. For students in both use \`retainAll\`. For students only in the first use \`removeAll\`. These methods mutate the receiver. Copy first if the original is still needed.
+For students in either course, copy one set and call \`addAll()\` with the other. For students in both use \`retainAll()\`. For students only in the first use \`removeAll()\`. These methods mutate the receiver. Copy first if the original is still needed.
 
 ## Debug unexpected duplicates
 
-Log the length and normalized form of a harmless sample. Try two objects created separately with the same ID. If both survive a HashSet, inspect equals and hashCode. If students from different campuses disappear, include the campus in the key. Keep permanent uniqueness in a database when multiple servers process applications.`,
+Log the length and normalized form of a harmless sample. Try two objects created separately with the same ID. If both survive a HashSet, inspect equals() and hashCode(). If students from different campuses disappear, include the campus in the key. Keep permanent uniqueness in a database when multiple servers process applications.`,
 };

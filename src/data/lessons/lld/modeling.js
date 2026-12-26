@@ -37,6 +37,18 @@ export default {
   ],
   body: `“Design a library” is too big to solve in a single breath. Pick one request you can walk from beginning to end. We will borrow a particular copy and guarantee that no two members hold it at once.
 
+## Act out a single visit
+
+Asha puts copy 42 on the desk. The librarian checks her membership and scans the barcode. A second librarian tries to lend that very copy to Kabir. Which object knows the barcode, which one remembers the borrower, and where should the second request be stopped?
+
+~~~sequence
+Find|Copy 42|The repository looks up the physical item. Two books with the same title can still be different items.
+Decide|Claim once|The service coordinates a conditional claim against shared storage. If the copy is unavailable, stop before creating a loan.
+Remember|Loan 101|Save who borrowed which copy and when. Commit this record together with the claim. Return a receipt only for a successful operation.
+~~~
+
+Now remove one piece at a time. Without a copy ID, you cannot tell two editions apart reliably. Without a loan, you lose the borrower and dates. Without a shared claim, two service instances can both promise the same item. That gives each part of the design a reason to exist.
+
 ## Ask questions that change the design
 
 Can different copies of one title be borrowed independently? Yes, so Book and Copy are different objects. Is borrowing history required? Yes, so a boolean alone cannot represent the facts we need. Are renewals allowed? Leave them for a later extension. These answers remove more ambiguity than listing design patterns.
@@ -79,11 +91,18 @@ Storage|Commit|The transaction records both changes. A constraint or conditional
 
 A service owning the transaction gives us a place to roll back if writing the loan fails. The object model alone cannot coordinate two application instances. State that limit while you draw.
 
-## Test by changing a requirement
+## Change the lending period without rebuilding checkout
 
-A professor now gets 30 days and a student gets 14. A new duration policy should leave copy availability untouched. If you need to edit the controller, entity, database adapter and notification code to change a duration, the rule is scattered. Move it behind a clear contract.
+A professor may now borrow for 30 days and a student for 14. Before editing a class, write two expected dates. A loan beginning on June 1 is due June 15 for a student and July 1 for a professor under an elapsed-calendar-days policy.
 
-> Class diagram se pehle ek successful request aur ek failing request bolo. Har step ke saamne likho ki yeh decision kis class ka hai.
+~~~java
+static LocalDate dueOn(LocalDate start, boolean professor) {
+    int days = professor ? 30 : 14;
+    return start.plusDays(days);
+}
+~~~
 
-Draw how a return works. Keep the old Loan row and record a return time. If the next member borrows the copy, history still distinguishes the two events.`,
+This small function needs only a date and a decision about membership. It can be tested without a database. If several types of member and holiday rules arrive later, the service can delegate to a dedicated lending policy. The copy’s availability check should still be identical for both people.
+
+Now handle a return. Set the active loan’s return time and make the copy available together. Keep the original due date on the loan. If the rule changes tomorrow, a historical receipt still needs to show what was promised when the student borrowed the book.`,
 };

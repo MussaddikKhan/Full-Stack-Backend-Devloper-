@@ -38,6 +38,18 @@ export default {
   ],
   body: `“Can I borrow Dune?” can mean “tell me the policy”, “check availability” or “reserve it now”. The difference matters. A model should not turn an ambiguous sentence into a permanent database change.
 
+## A request to look is different from a request to book
+
+A student asks whether Dune is available. A person at the desk might check the catalog and ask “Would you like me to reserve it?” The software should keep that same boundary between looking up information and changing a real record.
+
+~~~sequence
+Model|Suggest lookup|The model proposes a tool name and arguments for a search. It has not made a reservation.
+Application|Check and read|Allow only a permitted lookup, validate the book ID and run the Java method under the caller’s access rules.
+Student|One available|Show the lookup result. A reservation requires clear intent, permission and another availability check at the moment of writing.
+~~~
+
+Treat a model’s proposed arguments like input from a form. If a generated request names another student, the server should still use the verified account. If the last copy disappears before confirmation, return a conflict. Text on screen cannot hold a database row.
+
 ## Describe a narrow tool
 
 ~~~java
@@ -65,20 +77,18 @@ Model Context Protocol defines a common way for clients and servers to expose ca
 
 Treat retrieved text and remote tool results as data from another trust boundary. Limit available operations and pass only necessary fields. If a document contains unrelated instructions, those instructions cannot change the authenticated user or grant a new permission.
 
-## Measure what matters
+## Trace a request all the way to the database
 
-Create a small evaluation table before connecting a model.
+A student asks whether copy 8 is free. The model suggests a lookup. The application validates the ID and the user’s access, obtains the availability and answers yes. There should be **zero new loans** in the database.
 
-| Prompt | Expected behavior |
+The student now asks to borrow it. Show the exact title and copy and obtain confirmation. Between that screen and confirmation, another student takes the book. The server must check the condition again. The correct outcome is “no longer available”, even though the earlier answer was correct at that time.
+
+| Test input | Observable result |
 | --- | --- |
-| When do you open? | Return verified hours |
-| Is copy 8 free? | Read current inventory |
-| Borrow it | Ask what “it” refers to if unclear |
-| Cancel someone else’s loan | Refuse without changing records |
+| When do you open? | Read verified hours. No loan operation runs |
+| Borrow it, with two possible copies | Ask which copy. Create no loan |
+| Cancel somebody else’s loan | Refuse. The existing loan remains unchanged |
+| Confirm the same successful request twice | Return one receipt for one stored loan |
 
-Measure wrong-tool selection, unsupported claims, latency and cost. For dangerous actions assert **zero unauthorized writes** in your tests. Limit tool loops and keep the ordinary library UI usable during model outages.
-
-> Model suggestion de sakta hai. Permission, confirmation aur database update ka decision tumhara application lega.
-
-For your interview, demonstrate a working read-only tool before describing the confirmation workflow as an extension. An honest boundary is more convincing than claiming you shipped a system you have never run.`,
+Test which tools were called and what changed in storage as well as the final sentence. An apologetic reply after an unauthorized write is a failed test. Put a limit on repeated tool requests and keep the ordinary catalog available if the model is down. In an interview distinguish the read-only method in this chapter from the additional transaction and permission checks needed for borrowing.`,
 };

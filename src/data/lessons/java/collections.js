@@ -23,7 +23,7 @@ export default {
         "Collection is the main interface for groups like List and Set. Collections is a utility class. Map is a separate key-value interface.",
       followUp: "Can I still iterate through a map?",
       reply:
-        "Yes. Its keySet, values and entrySet expose collection views backed by the map.",
+        "Yes. Its keySet(), values and entrySet() expose collection views backed by the map.",
     },
     {
       id: "collections-2",
@@ -34,25 +34,26 @@ export default {
         "For a List of Integer the int overload removes an index. Calling remove(Integer.valueOf(1)) requests removal by value.",
       followUp: "Which duplicate is removed?",
       reply:
-        "The first equal element. Use removeIf if all matching entries should disappear.",
+        "The first equal element. Use removeIf() if all matching entries should disappear.",
     },
     {
       id: "collections-3",
       section: "Lists, sets & queues",
       scenario: true,
-      title: "Why can I replace an element in Arrays.asList but cannot append?",
+      title:
+        "Why can I replace an element in Arrays.asList() but cannot append?",
       answer:
         "It returns a fixed-size view backed by the supplied array. Slot replacement is possible but resizing is not.",
       followUp: "What if I need a mutable copy?",
       reply:
-        "Construct an ArrayList from it. List.of gives an unmodifiable list and rejects nulls.",
+        "Construct an ArrayList from it. List.of() gives an unmodifiable list and rejects nulls.",
     },
     {
       id: "collections-4",
       section: "Lists, sets & queues",
       title: "What happens when a queue is empty?",
       answer:
-        "poll returns null and remove throws an exception. peek looks at the head without removing it.",
+        "On an empty queue, queue.poll() returns null and queue.remove() throws NoSuchElementException. Use queue.peek() when you want to see the next item without taking it out. It also returns null on an empty queue.",
       followUp: "Why prefer ArrayDeque over using ArrayList.remove(0)?",
       reply:
         "Removing from the head of an ArrayList shifts remaining entries. A deque can advance its head efficiently.",
@@ -81,6 +82,25 @@ export default {
     },
   ],
   body: `Your library has three requests. Show the last books a student viewed. List the authors they follow. Work through book return requests in arrival order. The values may all be strings, but the operations are different.
+
+## One student, three different screens
+
+A student opens Java, SQL and Java again. The history screen needs all three visits. A recommendations service only wants to know which subjects appeared. An analytics report wants a count for each title. Here is what happens when the same visits reach each screen.
+
+~~~sequence
+History|Java, SQL, Java|A List keeps positions. The first and third visit are both important even though the title is the same.
+Subjects|Java, SQL|A Set keeps one entry per distinct title. A LinkedHashSet also remembers which title appeared first.
+Report|Java 2, SQL 1|A Map connects a title to its count. The second Java visit updates the number for the existing key.
+~~~
+
+~~~unpack
+List<String> views = new ArrayList<>();
+List<String>|Interface and type|We want an ordered list of text values. The angle brackets tell the compiler what each entry should be.
+views|Variable|The history screen uses this name to add and read visits.
+new ArrayList<>()|Implementation|Build an empty list backed by an array. Java infers String from the left side. It can grow when visits arrive.
+~~~
+
+If you kept only the set, could you recreate the history? No. You have already lost the repeated visit. Pick your starting structure by asking which information you cannot afford to throw away.
 
 ## Start with an array
 
@@ -114,7 +134,11 @@ Java
 [SQL, Java]
 ~~~
 
-The list contains three events. Asking for the item at position two gives Java. The set keeps the first occurrence of each title in insertion order, so it prints [Java, SQL]. Removing the oldest event returns Java and leaves [SQL, Java]. Each collection has its own structure. Removing from the queue does not remove from the original list.
+Look at where each print statement gets its information. \`views.get(2)\` returns Java because counting positions starts at 0. The set prints \`[Java, SQL]\` because it remembers each title’s first appearance. For the last two prints we use the history as a queue of visits to process.
+
+\`queue.pollFirst()\` does two jobs. It returns Java, and it removes that first visit. That leaves \`[SQL, Java]\` waiting. The original \`views\` list still has all three visits. The constructor copied its entries into another container.
+
+One revealing change is to build the queue from \`unique\` instead. The last line becomes \`[SQL]\`. The queue cannot recover visits that the set already discarded. That is a data loss bug you can create with one perfectly legal constructor call.
 
 ## What ArrayList pays for
 

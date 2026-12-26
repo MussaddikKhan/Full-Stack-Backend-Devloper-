@@ -10,9 +10,10 @@ export default {
       section: "Thread dumps & deadlocks",
       title: "What is the difference between BLOCKED and WAITING?",
       answer:
-        "BLOCKED specifically covers waiting for an intrinsic monitor. WAITING can include an indefinite join, Object.wait or parking.",
+        "A BLOCKED thread is trying to enter a synchronized region whose monitor someone else owns. A WAITING thread may be waiting for another thread to end in worker.join(), or for a signal in Object.wait(). Follow the method at the top of its stack to see what it needs.",
       followUp: "Can a ReentrantLock waiter show WAITING?",
-      reply: "Yes. Explicit locks commonly use parking internally.",
+      reply:
+        "Yes. A lock can pause the thread until it gets a signal to try again. Java calls that parking. Look for LockSupport.park() in the thread dump.",
     },
     {
       id: "dump-2",
@@ -50,7 +51,7 @@ export default {
     "Why must writer.join() be outside the synchronized block?",
     1,
     [
-      "join automatically releases every lock",
+      "writer.join() automatically releases every lock",
       "It does not release the unrelated monitor held by the caller.",
     ],
     [
@@ -60,6 +61,19 @@ export default {
     ["The thread name would change", "Names do not control locking."],
   ],
   body: `A service stops replying. CPU is low, there is no stack trace in the logs, and restarting makes the symptom disappear. Next time capture the thread stacks while the service is stuck.
+
+## Identify the person holding the key
+
+A thread dump is a snapshot of threads and the methods they are inside. Imagine a queue outside the receipt printer. Ten people in the queue tell you where the delay is visible. The person holding the printer tells you where to investigate first.
+
+~~~unpack
+Thread.State state = writer.getState();
+Thread.State|Enum type|A fixed set of labels Java uses to describe the current state of a thread.
+writer|Thread variable|This is the receipt-writer thread we want to inspect. The inspecting thread is a different one.
+.getState()|Method call|Read one snapshot. The answer could change immediately afterwards. It is evidence for diagnosis, not permission to proceed.
+~~~
+
+Here \`main\` owns a particular object’s lock. The writer needs that same lock to enter its \`synchronized\` block. Java calls this state \`BLOCKED\`. If main waits for the writer to finish before leaving the block, neither can move. Release the lock first, then call \`writer.join()\`.
 
 ## Separate a slow owner from a cycle
 
@@ -106,7 +120,11 @@ entered
 TERMINATED
 ~~~
 
-Main holds the monitor while the worker attempts to enter. The bounded polling loop is only an observation aid in this lab. Correct programs use coordination primitives instead of polling thread states. Leaving the block releases the monitor. Only then is it safe to join the worker.
+The first line comes from \`main\`. It owns the monitor, the lock attached to our shared object. The writer has reached the line that needs the same monitor and is now BLOCKED. The example checks this state with a time limit so a failed demonstration cannot spin forever.
+
+The closing brace of the synchronized block releases the monitor. Only then can the writer enter and print “entered”. After \`writer.join()\` returns, the worker has finished, so the final state is TERMINATED.
+
+If “entered” never appeared, the next question would be “which thread still holds the object?” You can answer that from a dump without guessing from CPU usage. In real code, coordinate threads with a signal. The polling loop here exists only to let you observe the state.
 
 ## Read a dump line by line
 
@@ -121,7 +139,7 @@ With a full JDK, run \`jcmd -l\` in a second terminal while paused. Find this pr
     - locked <M>
 ~~~
 
-Match the same monitor identifier across frames. The writer needs M and main owns M. There is no reverse dependency here. Resume main and the writer finishes. Moving join inside the synchronized block would make main wait for a thread that needs its lock. Leave join outside.
+Match the same monitor identifier across frames. The writer needs M and main owns M. There is no reverse dependency here. Resume main and the writer finishes. Moving \`writer.join()\` inside the synchronized block would make main wait for a thread that needs its lock. Leave \`writer.join()\` outside.
 
 ## Decide what to fix
 

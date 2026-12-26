@@ -10,8 +10,8 @@ export default {
       section: "Classes & objects",
       title: "What methods does a normal class inherit from Object?",
       answer:
-        "Examples include equals, hashCode, toString, getClass, wait, notify and notifyAll. Some operations such as clone have protected access.",
-      followUp: "What should I avoid in toString?",
+        "Object provides methods for equality and hashing, such as equals() and hashCode(). Use toString() for a text description and getClass() for the runtime type. Threads can coordinate through wait(), notify() and notifyAll() while holding the relevant monitor. The clone() method has protected access.",
+      followUp: "What should I avoid in toString()?",
       reply:
         "Secrets, entire object graphs and private customer information. Use bounded diagnostic fields.",
     },
@@ -79,6 +79,19 @@ export default {
   ],
   body: `A balance stored in a public variable lets any caller set it to -100. If every caller must remember the same checks, one forgotten check is enough to corrupt the state. Put the checks next to the data.
 
+## How many accounts did we open?
+
+Draw a box with ₹500 inside. Write “owner” on a slip pointing to that box. Now make a second slip called “alias”. You can create a second name for the account without opening a second account.
+
+~~~unpack
+Account alias = owner;
+Account|Class|The type describes an account, including what operations a caller can request.
+alias|Variable|A second place to store a reference. A reference tells Java which object to use.
+owner|Copied value|Java copies the reference stored in owner. Both names reach the same account.
+~~~
+
+Call \`alias.debit(200)\`. Look through \`owner\` and you will find ₹300. Now try \`alias = new Account(500)\`. Only the alias slip moves to a different box. The first account still holds ₹300. When a method receives an object, the same distinction explains why it can change the account but cannot redirect your variable.
+
 ## Class, object and identity
 
 A class describes what each wallet stores and what operations it supports. An object is one actual wallet. Two wallets can start with ₹500 each and still belong to different people. Spending from one should leave the other alone.
@@ -117,7 +130,7 @@ The result is 300. Count the calls to \`new\`. There is only one. If we wanted a
 
 ## Encapsulation and abstraction
 
-An **invariant** is a rule that must remain true after every successful operation. Here the balance cannot be negative. The private field prevents arbitrary external edits and the constructor prevents an invalid initial state. Exposing \`setBalance\` would allow a caller to bypass the debit rule.
+An **invariant** is a rule that must remain true after every successful operation. Here the balance cannot be negative. The private field prevents arbitrary external edits and the constructor prevents an invalid initial state. Exposing \`setBalance()\` would allow a caller to bypass the debit rule.
 
 **Abstraction** concerns what callers need to know. Checkout asks the wallet to debit a valid amount. It does not calculate the new balance itself. **Encapsulation** is how the implementation controls access to the state and protects that behavior.
 
@@ -164,5 +177,9 @@ public class Accounts {
 500
 ~~~
 
-The enclosing class can see a nested class’s private fields. Add static to the balance field and run again. Both lines now report 300. Separate accounts must own independent balances, so restore the instance field.`,
+\`owner\` and \`alias\` point to account A, while \`other\` points to B. After \`alias.debit(200)\` only A changes. Printing through \`owner\` gives 300. Printing through \`other\` gives 500. The enclosing program can see the nested class’s private fields.
+
+Declare the balance \`static\` for one run. Now all accounts read a single field belonging to the class. Each constructor writes to it. The debit changes that one shared number to 300, so both lines show 300.
+
+Restore the instance field. A stronger test creates B with a different starting balance and checks A again immediately. That catches the mistake before anyone spends money.`,
 };

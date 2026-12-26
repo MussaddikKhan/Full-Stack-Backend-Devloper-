@@ -48,10 +48,10 @@ export default {
     {
       id: "locks-3",
       section: "Locks & coordination",
-      title: "Why is notifyAll sometimes safer than notify?",
+      title: "Why is notifyAll() sometimes safer than notify()?",
       answer:
         "Several conditions can share one monitor. Waking one arbitrary waiter may wake a thread whose condition is false.",
-      followUp: "Why still use while around wait?",
+      followUp: "Why still use a while loop around wait()?",
       reply:
         "The condition may have changed again, or the wakeup may be spurious. Recheck after obtaining the monitor.",
     },
@@ -68,6 +68,25 @@ export default {
     },
   ],
   body: `Two transfers are running. One sends money from wallet A to B. The other sends money from B to A. Both developers remembered to lock the wallets. Yet both transfers freeze. A lock can protect data and still leave the program unable to make progress.
+
+## One key for two wallets
+
+Imagine each wallet has a key. A transfer must hold both keys to move money. The first transfer picks up A’s key. Another picks up B’s key. Each now waits for the key the other holds. This circular wait is called a deadlock.
+
+~~~sequence
+Transfer 1|Holds A|The first transfer needs A and B. It takes A, then pauses.
+Transfer 2|Holds B|The reverse transfer takes B. It cannot take A until the first transfer releases it.
+Both wait|A ↔ B|Each waits for the other. If everyone takes the lower wallet ID first, the second transfer must wait before taking either key.
+~~~
+
+~~~unpack
+ReentrantLock lock = new ReentrantLock();
+ReentrantLock|Class|Java supplies a lock the same owning thread can acquire again. Each successful acquisition needs a matching release.
+lock|Shared reference|Callers protecting the same resource must agree on the same lock object.
+new ReentrantLock()|Constructor call|Create an unlocked object. Acquiring it is a separate operation, lock.lock().
+~~~
+
+One shared lock around every transfer is easier to reason about, but unrelated wallets also have to wait. Per-wallet locks allow more work at once and require the ordering rule above.
 
 ## What a monitor protects
 
@@ -100,7 +119,7 @@ boolean accepted = jobs.offer("receipt-17");
 String id = jobs.take();
 ~~~
 
-\`offer\` returns false if the bounded queue is full. Decide how to report that result. \`take\` waits for an item and can be interrupted. A bounded queue gives a real overload signal instead of turning every extra request into another retained object.
+\`offer()\` returns false if the bounded queue is full. Decide how to report that result. \`take()\` waits for an item and can be interrupted. A bounded queue gives a real overload signal instead of turning every extra request into another retained object.
 
 ## When you need explicit locks
 
@@ -115,7 +134,7 @@ try {
 }
 ~~~
 
-For a timed tryLock, only enter the protected block and unlock if acquisition succeeded. Never call a slow payment provider while holding a hot application lock. Copy what you need, perform the remote step outside the lock and revalidate the state before committing.
+For a timed call such as \`lock.tryLock(1, TimeUnit.SECONDS)\`, only enter the protected block and unlock if acquisition succeeded. Never call a slow payment provider while holding a hot application lock. Copy what you need, perform the remote step outside the lock and revalidate the state before committing.
 
 > Lock kitni der rakha aur kis order mein liya, dono matter karte hain. Network call ke time doosre customers ko line mein mat roko.
 
@@ -156,5 +175,9 @@ false
 1
 ~~~
 
-On this single-threaded test, removing unlock leaves isLocked true. The next reserve may still appear to work because this thread can enter the same lock again. Another thread would stay blocked. That is why checking the release matters.`,
+The first call \`reserve(lock, 0)\` takes the lock and rejects the amount. On the way out, the \`finally\` block still calls \`lock.unlock()\`. The caller prints Invalid. The following \`lock.isLocked()\` gives false, showing the lock was released on this error path.
+
+The final call uses a valid amount and prints 1. Would that prove cleanup worked by itself? No. A ReentrantLock lets its current owner acquire it again. Both calls here happen on the same thread.
+
+Temporarily remove the release in this local example. The middle result becomes true, yet the last call can still print 1. A different thread trying to acquire that lock could remain blocked. Restore the release and test the failure path as well as the successful one.`,
 };

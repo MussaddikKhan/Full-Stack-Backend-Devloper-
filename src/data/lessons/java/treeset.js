@@ -28,7 +28,7 @@ export default {
       section: "TreeSet",
       title: "Why are two BigDecimals sometimes one tree entry?",
       answer:
-        "Natural comparison treats 1.0 and 1.00 as numerically equal. BigDecimal.equals also considers scale.",
+        "Natural comparison treats 1.0 and 1.00 as numerically equal. For BigDecimal, equals() checks how many decimal places were stored too. That difference matters when using the values as keys.",
       followUp: "Would a HashSet behave identically?",
       reply:
         "No. Its equality rule can keep both. Define a canonical representation for the domain.",
@@ -52,6 +52,19 @@ export default {
     ["9", "Lower would return 9."],
   ],
   body: `A clinic has appointments at 9, 11 and 14. A patient asks for the earliest time at or after 10. A hash lookup for 10 only tells us that 10 is missing. We need a neighbor.
+
+## Find the next appointment
+
+The available hours are 9, 11 and 14. You arrive at 10. Returning the closest time could give you 9, an appointment you can no longer attend. You need the first available hour **at or after** your arrival.
+
+~~~unpack
+Integer slot = hours.ceiling(10);
+Integer slot|Possible result|Store an appointment hour or null if the day has no suitable time left.
+hours.ceiling|Method|Find the smallest entry greater than or equal to the requested hour in this sorted set.
+10|Search value|The exact hour need not be present. With 9, 11 and 14 stored, this call returns 11.
+~~~
+
+At 11, \`hours.ceiling(11)\` still gives 11, while \`hours.higher(11)\` gives 14. At 15 both give null. Unboxing that missing result straight into an \`int\` would crash. Check it before offering the customer a slot.
 
 ## Keep values ordered as they arrive
 
@@ -84,7 +97,11 @@ public class Appointments {
 [11, 14]
 ~~~
 
-Ceiling accepts an exact match or moves up. Floor accepts an exact match or moves down. Lower and higher are strict. Removing 9 through the morning view changes the original schedule.
+The first two lines both say 11 for different reasons. \`hours.ceiling(10)\` has to move forward to find 11. \`hours.floor(11)\` can use the exact match. \`hours.lower(11)\` and \`hours.higher(11)\` exclude the match, so they find 9 and 14.
+
+The surprise is the final set. \`hours.headSet(12, false)\` creates a view into the original entries before noon. \`morning.remove(9)\` removes the 9 from that shared data. This leaves 11 and 14 in \`hours\`.
+
+If a screen needs a temporary selection it can edit independently, create \`new TreeSet<>(morning)\`. Remove 9 from that copy and print the original again. All three appointments survive.
 
 > Ceiling mein exact time chalega. Higher ka matlab us time ke strictly baad ka slot chahiye.
 

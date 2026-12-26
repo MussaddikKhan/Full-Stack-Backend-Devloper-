@@ -6,7 +6,7 @@ export default [
     title:
       "Why does a string comparison pass in a test but fail on user input?",
     answer:
-      "The JVM interns string literals. A compile-time constant concatenation can reference the same pooled object as a literal. Text constructed at runtime need not share that reference. Use equals for content.",
+      "The JVM interns string literals. A compile-time constant concatenation can reference the same pooled object as a literal. Text constructed at runtime need not share that reference. Use equals() for content.",
     followUp: "Predict the two printed values.",
     reply:
       "The first is true because the compiler folds the literals. The second is false because new creates a distinct object.",
@@ -19,7 +19,7 @@ export default [
     title:
       "Why does a comparison of two Integer IDs work for small values only?",
     answer:
-      "Boxed values are objects. Certain small integers are cached, so reference identity can accidentally look like numeric equality. Compare values using Objects.equals when null is allowed.",
+      "Boxed values are objects. Certain small integers are cached, so reference identity can accidentally look like numeric equality. Compare values using Objects.equals() when null is allowed.",
     followUp: "What about comparing a null Integer to int zero?",
     reply:
       "Unboxing a null wrapper throws NullPointerException. Define whether missing and zero mean different things before comparing.",
@@ -65,7 +65,7 @@ export default [
     title:
       "A read-only report changes when the input list changes. What happened?",
     answer:
-      "Collections.unmodifiableList wraps the original list. Changes through another reference still affect the view. For a snapshot use List.copyOf when constructing the report.",
+      "Collections.unmodifiableList() wraps the original list. Changes through another reference still affect the view. For a snapshot use List.copyOf() when constructing the report.",
     followUp: "Is that a deep copy?",
     reply:
       "No. The elements are still shared. Use immutable elements or copy each mutable element separately.",
@@ -78,7 +78,7 @@ export default [
     title:
       "A HashSet contains the same logical customer twice. What would you inspect?",
     answer:
-      "Verify that equality uses a stable business identity and matches hashCode. equals must be reflexive, symmetric, transitive and consistent, and reject null. Default Object equality distinguishes separate instances.",
+      "Verify that equality uses a stable business identity and matches hashCode(). equals() must be reflexive, symmetric, transitive and consistent, and reject null. Default Object equality distinguishes separate instances.",
     followUp: "Is using only a generated database ID always safe?",
     reply:
       "Two transient objects can both have a null ID, and a generated ID may change after insertion. Do not let a key’s identity change inside a set.",
@@ -103,7 +103,7 @@ export default [
     title:
       "Why is a waiting worker preventing the producer from acquiring its lock?",
     answer:
-      "Thread.sleep pauses without releasing held monitors. Object.wait releases the monitor on which it is called while waiting, then reacquires it. The caller must own that monitor.",
+      "Thread.sleep() pauses without releasing held monitors. Object.wait() releases the monitor on which it is called while waiting, then reacquires it. The caller must own that monitor.",
     followUp: "Why recheck the condition in a loop?",
     reply:
       "A worker can wake up without a usable item, or another consumer can take it first. Prefer a BlockingQueue for a producer and consumer.",

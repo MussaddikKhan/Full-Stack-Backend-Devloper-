@@ -54,6 +54,18 @@ export default {
   ],
   body: `A payment succeeds. The server loses its connection before the phone receives the receipt. The user presses Pay again. A second charge is a much more serious failure than a slow response.
 
+## Follow one payment across two requests
+
+Asha wants to pay ₹520 **once**. Her phone may have to send two HTTP requests. Counting incoming requests cannot tell the server how many purchases she meant to make. The phone needs a way to say “this is still the same purchase”.
+
+~~~sequence
+First tap|Key A7|Create a unique key for this purchase and save it before sending. The server records the key with the customer and the amount.
+Lost reply|Paid ₹520|The payment finishes. The phone never gets the receipt. The stored outcome is the evidence that can resolve this disagreement.
+Retry|Key A7 again|The server recognises the same customer, key and amount. It returns the recorded receipt without issuing a second payment.
+~~~
+
+Now try two intentional purchases of ₹520. Give them different keys. A rule that dropped all equal amounts within a minute would wrongly block the second purchase. The identity belongs to the action the customer intended.
+
 ## Identify one business intent
 
 The phone creates a fresh request ID for one payment and reuses it on retry. Scope the ID to the authenticated customer. Store a fingerprint of the important fields so the same ID cannot silently authorize a different payment.
@@ -79,11 +91,20 @@ A timeout bounds a single attempt. A retry can recover a transient problem when 
 
 A cache can serve a recently viewed book description. The cached balance is not authority to spend. Every fallback needs a statement about how stale the data may be and which decisions it may influence.
 
-## Find the fault with evidence
+## What made one request take two seconds?
 
-Suppose p95 response time rose from 200 ms to 2 seconds. Follow a slow request ID across components. If 1.8 seconds went into waiting for a database connection, investigate connection usage and transaction duration. Adding web threads could simply create a longer queue.
+Suppose the 95th percentile, often written p95, rises from 200 ms to 2 seconds. In a group of 100 requests, think about the duration around the 95th request after sorting by time. Most requests can look fine while a group of customers waits a long time.
 
-> Timeout ka matlab reply nahi mila. Payment fail hua, ye abhi prove nahi hua.
+Follow a slow request using the same request ID in each log. Suppose the two seconds break down like this.
 
-Record a trace for a lost response after commit. Verify that a retry returns the same receipt and only one debit exists. This is stronger evidence than a diagram saying “exactly once”.`,
+| Work | Elapsed time |
+| --- | --- |
+| Parse input and verify identity | 20 ms |
+| Wait for an available database connection | 1,800 ms |
+| Run the query and commit | 150 ms |
+| Prepare the reply | 30 ms |
+
+Start with the 1,800 ms. Look for a transaction holding a connection while it waits on a remote call. Adding web threads can simply queue more callers for that same connection. Measure again after changing one thing.
+
+Next simulate a lost reply after the database commit. Retry with the same customer and key. The second response should contain the original receipt, and a database read should show only one debit. A fast duplicate payment is still a broken payment.`,
 };

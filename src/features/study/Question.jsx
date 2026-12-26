@@ -1,3 +1,4 @@
+import Terms from "../learn/Terms";
 import { useRef, useEffect, useState } from "react";
 import { Bookmark, X, ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { useProgress } from "../../hooks/useProgress";
@@ -20,24 +21,34 @@ export function Solution({ q, inline = false }) {
             <h3>
               {i + 1}. {title}
             </h3>
-            <p>{q[key]}</p>
+            <p>
+              <Terms>{q[key]}</Terms>
+            </p>
           </div>
         ))
       ) : (
         <>
-          <p className="answer">{q.answer}</p>
+          <p className="answer">
+            <Terms>{q.answer}</Terms>
+          </p>
           {q.code && (inline || !predict.has(q.id)) && <pre>{q.code}</pre>}
         </>
       )}
       <div className="follow">
         <div className="tag">FOLLOW-UP</div>
-        <h3>{q.followUp}</h3>
+        <h3>
+          <Terms>{q.followUp}</Terms>
+        </h3>
         {inline ? (
-          <p>{q.reply}</p>
+          <p>
+            <Terms>{q.reply}</Terms>
+          </p>
         ) : (
           <details>
             <summary>Check your answer</summary>
-            <p>{q.reply}</p>
+            <p>
+              <Terms>{q.reply}</Terms>
+            </p>
           </details>
         )}
       </div>
@@ -112,10 +123,14 @@ function Question({ q, items, close, open }) {
           {q.section}
           {index >= 0 ? " · " + (index + 1) + " of " + items.length : ""}
         </small>
-        <h2 id="question">{q.title}</h2>
+        <h2 id="question">
+          <Terms>{q.title}</Terms>
+        </h2>
         {q.brief && (
           <>
-            <p>{q.brief}</p>
+            <p>
+              <Terms>{q.brief}</Terms>
+            </p>
             <p className="hint">
               Start with a clarifying question. Sketch your components, trace a
               request and explain how you would test a failure.

@@ -36,6 +36,18 @@ export default {
   ],
   body: `A spreadsheet holds one row per student and a column called borrowed_books containing “7, 17, 41”. A search for 7 now risks matching 17. How do you record the return date of just one loan? The structure of the data makes ordinary questions hard.
 
+## Recreate a return with pencil and paper
+
+Asha borrows copies 7 and 17 on Monday. She returns only 7 on Tuesday. We want Tuesday’s record to tell us both what she still has and what she already returned. Deleting the 7 from a comma-separated string would lose part of that story.
+
+~~~sequence
+Member|ID 3|Store Asha’s name once. Use her stable member ID to connect future activity even if she changes her name.
+Monday|Two loans|Give loan 101 copy 7 and loan 102 copy 17. Both rows refer to member 3. Each has its own borrowing date.
+Tuesday|Close 101|Set the return date on loan 101 only. The missing return date on 102 still tells us that copy 17 is out.
+~~~
+
+The loan ID identifies an **event**. A later loan of copy 7 deserves its own row because it can have a different borrower and date. With that decision made, the table definitions below each have a clear job.
+
 ## Decide what one row represents
 
 One student has a stable identity. One copy has a barcode. One loan represents the event of lending that copy to that student. Store them separately and connect them by identifiers. Now borrowing a second book creates a second event rather than editing one large piece of text.
@@ -71,13 +83,21 @@ FROM loan;
 
 With three rows and only one return date, the results are 3, 1 and 2. COUNT(column) ignores missing values. \`COALESCE\` supplies a fallback when a display requires one. Replacing all missing amounts with zero can change financial meaning, so define what “missing” means first.
 
-## Why normalize?
+## Fix one spelling mistake once
 
-Suppose each loan row repeats a member’s current name. Correcting a spelling mistake now requires editing many rows. Keeping that name in member gives the current fact a single home. If a historical receipt must retain an old legal name, storing a deliberate snapshot represents a different business fact.
+Asha has 40 loan rows. Her name is misspelled. If each row repeats her current name, correcting 39 rows leaves two spellings for one person. If every loan instead points to member 3, changing the name once in \`member\` corrects every lookup.
 
-A useful first pass is to remove repeating groups, move facts depending on only part of a composite key to the appropriate parent, and avoid storing facts about another non-key field as though they were facts about this row.
+This is the reasoning behind **normalization**. A row should describe one thing. Keep a member’s current name with the member, a due date with the loan and an edition’s title with the edition. A legal receipt that intentionally preserves the original spelling is a different fact with a different lifetime.
 
-> Pehle bolo ek row kis cheez ki hai. Uske baad hi decide karo ki kaunsa column yahan belong karta hai.
+Now check what our table definitions protect. A loan for an unknown member violates the foreign key. A return before the borrowing date violates the check constraint. But two rows for copy 42 with no return date can still satisfy both rules.
 
-**Practice.** Insert an invalid member ID and watch the foreign key reject it. Then insert two open loans for one copy. The current schema allows that mistake. A PostgreSQL unique partial index on copy_id for rows with no return date can express the missing rule.`,
+~~~sql
+CREATE UNIQUE INDEX one_active_loan_per_copy
+ON loan (copy_id)
+WHERE returned_on IS NULL;
+~~~
+
+This PostgreSQL index includes only loans that are still open. While copy 42 is out, another open loan for 42 is rejected. Recording the first return takes that entry out of the index and allows a future loan. History stays intact.
+
+Run this against the singular \`loan\` table defined in this lesson. The separate practice dataset uses a different schema for its reports.`,
 };

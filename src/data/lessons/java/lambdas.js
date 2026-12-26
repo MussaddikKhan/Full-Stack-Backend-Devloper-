@@ -28,19 +28,19 @@ export default {
     {
       id: "lambdas-3",
       section: "Java 8 & lambdas",
-      title: "How do map and flatMap differ on Optional?",
+      title: "How do map() and flatMap() differ on Optional?",
       answer:
-        "map wraps the function result in an Optional when present. flatMap expects a function that already returns an Optional and avoids nesting.",
+        "If a book is present, book.map(Book::title) takes a title and wraps the result in an Optional. If the next method already returns an Optional, use flatMap() so you have just one level to inspect. An empty book skips both functions.",
       followUp: "How do you follow a possibly absent author?",
       reply:
-        "Use book.flatMap(Book::findAuthor) if findAuthor returns Optional<Author>.",
+        "Use book.flatMap(Book::findAuthor) if findAuthor() returns Optional<Author>.",
     },
     {
       id: "lambdas-4",
       section: "Java 8 & lambdas",
       title: "What problem did default methods solve in Java 8?",
       answer:
-        "They let interfaces evolve with shared behavior, such as forEach, without requiring every existing implementation to add the method immediately.",
+        "They let interfaces evolve with shared behavior, such as forEach(), without requiring every existing implementation to add the method immediately.",
       followUp: "Can default methods hold per-instance fields?",
       reply:
         "An interface cannot declare mutable per-instance fields. Behavior can use abstract methods supplied by implementing classes.",
@@ -58,6 +58,19 @@ export default {
     },
   ],
   body: `Start with a plain rule. We want the names of books that are still available. Tomorrow we may want the same search for books published this year. The loop stays the same while the condition changes. Java 8 lets us pass that condition as a value.
+
+## Write a rule you can hand to a method
+
+Start small. A book with an empty title should be left out. When you read the next line, put your finger over everything before the arrow and ask what the remaining expression needs. It needs one title and produces a yes or no answer.
+
+~~~unpack
+Predicate<String> valid = s -> !s.isEmpty();
+Predicate<String>|Functional interface|A type with one job, take a String and answer true or false. The method for asking is called test().
+s|Parameter|A temporary name for the title supplied later. Java knows s is a String from the type on the left.
+!s.isEmpty()|Function body|Ask whether the title is empty, then reverse that answer with the exclamation mark. A nonempty title passes.
+~~~
+
+The declaration saves the rule. It checks no titles yet. Call \`valid.test("Java")\` and the expression becomes \`!"Java".isEmpty()\`, which is true. Call \`valid.test("")\` and it is false. Can a title made of spaces slip through? Yes. If that matters, use \`isBlank()\` on Java 11 or later.
 
 ## A method that receives a rule
 
@@ -105,7 +118,7 @@ A local captured by a lambda must be final or effectively final. Reassigning pre
 
 ## Missing values with Optional
 
-A repository searching by ISBN might return \`Optional<Book>\`. It models zero or one result. \`find(id).map(Book::title).orElse("Unknown")\` transforms a present book into a title and chooses a fallback when absent. Use \`orElseGet\` if computing the fallback is expensive. Avoid calling get without a guarantee that a value exists.
+A repository searching by ISBN might return \`Optional<Book>\`. It models zero or one result. \`find(id).map(Book::title).orElse("Unknown")\` transforms a present book into a title and chooses a fallback when absent. Use \`orElseGet()\` if computing the fallback is expensive. Avoid calling get without a guarantee that a value exists.
 
 Java 8 also introduced streams, CompletableFuture, interface default methods and the java.time API. For a due date use LocalDate. For a timestamp shared by systems use Instant. A local appointment needs a zone to identify the actual instant. These choices prevent the server’s default time zone from quietly deciding a user’s deadline.
 
@@ -132,5 +145,9 @@ public class CleanTitle {
 java
 ~~~
 
-Replace the input with spaces. The function returns empty text and the predicate prevents output. A captured local variable must be final or effectively final. If you reassign it after building a lambda, fix the compiler error by capturing a stable value.`,
+Read \`clean.apply(read.get())\` from the inside out. \`read.get()\` supplies \`" java "\`. \`clean.apply(...)\` calls the String’s \`strip()\` method. The spaces disappear but the lowercase letters remain. That gives us \`"java"\`.
+
+\`valid.test(title)\` asks whether the cleaned text is nonempty. Only when it says yes does \`write.accept(title)\` print the title. You have just seen four different jobs. Supply an input, change it, decide whether to keep it and do something with the result.
+
+Try supplying three spaces. After cleaning, the title is empty. The program exits without printing even a blank line. Put a breakpoint on the condition to confirm that the rule ran. A quiet console can mean the rule worked perfectly.`,
 };

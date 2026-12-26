@@ -41,6 +41,19 @@ export default {
   ],
   body: `You already know what a service class does. It receives input, calls a dependency and returns a result. Treat a model as a remote dependency with unpredictable latency and imperfect output. Spring AI supplies Java interfaces for that interaction.
 
+## Translate one Java line into a conversation
+
+A librarian supplies a rule saying “Course texts are issued for seven days”. We want a student to hear “Return your course book within a week”. First follow where the original sentence enters the application and where the answer comes back.
+
+~~~unpack
+return chat.prompt().user(rule).call().content();
+chat.prompt()|Request builder|Start a new request using the configured ChatClient. The default instructions tell the model what kind of answer we want.
+.user(rule)|Input|Add the librarian’s sentence as user content. At this point the application is still preparing the request.
+.call().content()|Response|Ask for a single reply and obtain its text. This can wait on a remote service, fail or return text that needs checking.
+~~~
+
+Imagine the model replies “fourteen days”. The Java call can succeed even though the answer is wrong. For an exact due date, calculate it with your own code from the official rule. Use the model for the wording and test that it preserves the meaning.
+
 ## Trace one call
 
 The following excerpt targets Spring AI 1.0 with a configured model starter, provider credentials supplied outside the code and an injectable ChatClient.Builder. It illustrates the service layer. It does not run without a configured model.
@@ -91,7 +104,25 @@ Streaming can show partial text earlier. It also makes it harder to check the fu
 
 > JSON parse ho gaya toh format sahi hai. Category sach mein correct hai ya nahi, uske liye alag test chahiye.
 
-## Build the first test for free
+## Separate a Java bug from a bad model answer
 
-Define an interface \`Coach { String explain(String text); }\`. In a controller test use a lambda that returns a predetermined sentence. Test a blank result, a simulated timeout and a successful response. These tests prove how your code handles outcomes. Model quality requires separate evaluation using real examples.`,
+Suppose the screen is blank. Was the provider unavailable, did it return empty text, or did our controller discard a good result? Start with a controllable replacement for the remote call. The following Java fragment needs no API key.
+
+~~~java
+interface Coach {
+    String explain(String text);
+}
+
+static String display(Coach coach, String rule) {
+    String reply = coach.explain(rule);
+    if (reply == null || reply.isBlank()) {
+        return "No explanation available";
+    }
+    return reply.strip();
+}
+~~~
+
+Inside a test method, call \`display(text -> "  Seven days  ", "Loan rule")\`. The lambda supplies a known reply. The screen should receive “Seven days” without padding. Next pass \`text -> " "\`. The fallback should appear. A provider timeout can throw instead of returning a String. Simulate that failure separately and map it at the service boundary.
+
+Now try \`text -> "Fourteen days"\` for a verified seven-day rule. The method accepts that fluent sentence. This test explains the boundary. A Java test can prove you handle missing output. You still need evidence-based checks for whether the answer is true.`,
 };

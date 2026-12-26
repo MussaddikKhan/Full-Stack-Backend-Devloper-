@@ -72,6 +72,19 @@ export default {
   ],
   body: `An invoice method calculates fees, formats a PDF, charges a card and sends mail. The tax team and the email team keep editing the same method. Split by reasons to change and trace one request across the new boundaries.
 
+## Make a change without charging a real card
+
+Suppose a store waives its usual ten percent fee for members. We want a test proving that a ₹100 order costs a member ₹100 and everyone else ₹110. Why should running this test require a real card number?
+
+~~~unpack
+Gateway fake = total -> "Charged " + total;
+Gateway|Interface|A contract describing the action the checkout needs from a payment provider.
+fake|Test implementation|Use this stand-in while checking our maths. It never calls a bank.
+total -> "Charged " + total|Lambda|A short function. Given 110 it returns the text Charged 110. The arrow separates its input from its work.
+~~~
+
+Ask which parts should change for the member offer. Only the fee calculation should care about membership. The payment provider can stay the same. Designing around that boundary lets us test the price policy today and replace the bank tomorrow.
+
 ## Give each decision one owner
 
 Single responsibility asks which change should affect a class. A fee policy owns arithmetic. A payment port describes charging. Checkout coordinates them. Interface segregation keeps the port small so a payment fake need not implement refunds, statements or unrelated operations.
@@ -106,7 +119,11 @@ Charged 110
 Charged 100
 ~~~
 
-The fake records the observable amount through its returned text. To add a membership rule, supply another Fee. Checkout stays unchanged for that extension. That is the open-closed principle applied to a specific variation.
+For \`regular.buy(100)\` the fee function returns 10. \`Math.addExact()\` adds this to 100 and would report an integer overflow if the sum did not fit. The fake gateway receives 110 and returns “Charged 110”.
+
+For \`member.buy(100)\` we change only the fee function. It returns 0, so the same gateway receives 100. This is the **open-closed principle** in a specific place. We can supply a new Fee implementation while leaving the tested checkout steps alone.
+
+Another useful test is a gateway that throws after receiving a valid amount. The checkout should never manufacture a success message for that transaction. The fake above only proves what amount we sent.
 
 > Agar sirf fees ka rule badla hai, to payment bhejne wala code kyun badle? Yahin se decide karo ki responsibility kahan alag karni hai.
 

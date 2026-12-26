@@ -10,6 +10,11 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            {
+              name: "core-java",
+              test: /src[\\/]data[\\/]lessons[\\/]java[\\/]/,
+              priority: 10,
+            },
             { name: "curriculum", test: /src[\\/]data[\\/]lessons[\\/]/ },
             {
               name: "react",

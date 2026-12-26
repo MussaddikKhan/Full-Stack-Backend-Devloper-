@@ -2,113 +2,172 @@ export default {
   topic: "java",
   id: "recovery",
   name: "Timeouts & failures",
-  title: "Handling a failed async dependency",
+  title: "Did the payment fail, or did we stop waiting?",
   related: [],
   drills: [
     {
       id: "retry-budget",
       section: "Timeouts & failures",
-      title: "Should I automatically retry a failed async charge three times?",
+      title: "Should I retry a timed-out charge three times?",
       answer:
-        "First classify the failure. An ambiguous timeout can mean the charge succeeded. Query status or retry with the same idempotency key within a bounded deadline.",
-      followUp: "How do I avoid synchronized retry storms?",
+        "A timeout only tells me the reply missed my deadline. I keep the payment pending and look up the original attempt. If the provider supports safe repeats, I retry a temporary failure using the same idempotency key. I stop on a decline or when the time limit is reached.",
+      followUp: "How do you keep thousands of clients from retrying together?",
       reply:
-        "Use backoff with jitter and stop when the remaining budget cannot fit another attempt.",
+        "Wait a little longer after each failure and add a small random delay. One client might wait 110 ms and another 143 ms. This is backoff with jitter. It spreads the work across time and gives the service a chance to recover.",
       scenario: true,
     },
     {
       id: "recovery-1",
       section: "Timeouts & failures",
-      title: "What is the difference between get and join on failure?",
+      title:
+        "How do future.get() and future.join() report a failed calculation?",
       answer:
-        "get exposes checked InterruptedException and ExecutionException. join commonly wraps failure in an unchecked CompletionException.",
-      followUp: "What should I do if a blocking get is interrupted?",
+        "For a CompletableFuture whose task throws IllegalStateException, future.get() reports a checked ExecutionException. I catch it or declare it. The call can also throw InterruptedException if my wait is interrupted. For the same task, future.join() throws an unchecked CompletionException. I inspect e.getCause() to find the original error in either case.",
+      followUp: "Is that the same as worker.join() on a Thread?",
       reply:
-        "Propagate the interruption or restore the interrupt flag and stop work at an appropriate boundary.",
+        "No. The Thread method waits for that worker to end, returns no result and can throw InterruptedException. If the worker crashes, its error is handled on the worker’s side. The caller does not receive it through worker.join().",
     },
     {
       id: "recovery-2",
       section: "Timeouts & failures",
-      title: "Does cancel(true) interrupt a CompletableFuture supplier?",
+      title: "Does future.cancel(true) stop an ongoing bank request?",
       answer:
-        "CompletableFuture cancellation marks exceptional completion. Its interrupt argument does not guarantee interruption of the underlying computation.",
-      followUp: "How can I actually stop the work?",
+        "For a CompletableFuture, cancellation changes the outcome seen by readers. The true argument has no effect on interrupting its running task. A direct read of the cancelled future throws CancellationException. The bank request may still be running.",
+      followUp: "How could I stop unnecessary work?",
       reply:
-        "Use cancellation support from the underlying client, deadlines and a cooperative task protocol.",
+        "Use the client’s cancellation mechanism if it has one and set a deadline on the actual request. For work you control, check a stop signal between pieces of work. Still check the bank’s record before sending any new charge.",
       scenario: true,
     },
     {
       id: "recovery-3",
       section: "Timeouts & failures",
-      title: "How can I test an async failure deterministically?",
+      title: "How can I test a failure without making a real service go down?",
       answer:
-        "Create a future, attach the policy, then completeExceptionally with a chosen cause. Assert the returned stage’s result or failure.",
-      followUp: "How do I test late arrival?",
+        'Return CompletableFuture.failedFuture(new IllegalStateException("declined")) from a fake payment client. Let the real error handler process it. Assert that the screen shows a failure and no receipt was issued. The test needs neither a network call nor a sleep.',
+      followUp: "How would you test a late success?",
       reply:
-        "Try ordinary complete after the failure and verify it cannot replace the established outcome.",
+        "Give the fake client an unfinished future. Trigger the caller’s timeout with a controllable timer. Then use future.complete(520) to deliver the late response. Check that the app reconciles the original payment once and never starts a second charge.",
     },
     {
       id: "recovery-4",
       section: "Timeouts & failures",
-      title: "When might reactive streams fit better than a future?",
+      title: "When would a stream of results fit better than a future?",
       answer:
-        "A future models one eventual result. A stream of items with demand control may benefit from a reactive publisher.",
-      followUp: "Is a reactive framework required for two independent lookups?",
-      reply: "No. Future composition or bounded tasks can be sufficient.",
+        "One payment receipt arrives once. A CompletableFuture fits that job. A price feed can deliver hundreds of updates over time. A stream lets the consumer receive each update without asking for a new future for each one.",
+      followUp: "What happens if the screen is slower than the feed?",
+      reply:
+        "A reactive subscriber can request only as many items as it is ready to process. This control is called backpressure. A price screen might keep the latest price, but a payment ledger must keep every transaction.",
     },
   ],
   check: [
-    "Which method observes an exception while normally preserving the failed result?",
-    0,
-    ["whenComplete", "A successful observer leaves the prior outcome intact."],
+    "A calculation throws IllegalStateException. Which call usually wraps it in CompletionException?",
+    1,
     [
-      "exceptionally returning zero",
-      "This converts the failure into a success.",
+      "worker.join()",
+      "This is a Thread method. It waits for worker to stop and has no return value.",
     ],
-    ["thenApply", "This runs only after a normal result."],
+    [
+      "future.join()",
+      "On this CompletableFuture, the unchecked CompletionException wraps the task failure. Use getCause() to see it.",
+    ],
+    [
+      "future.get()",
+      "For this failure, get() throws a checked ExecutionException.",
+    ],
   ],
-  body: `A product page can load without recommendations. It cannot sell a product with a missing price. The same timeout must lead to different behavior depending on which dependency failed.
+  body: `You tap **Pay ₹520**. A spinner turns for three seconds and the app says “Request timed out”. Then your bank sends a debit message. Before writing a retry loop, we need to separate three things. The payment, the Java object that will hold the reply, and the thread waiting for that reply.
 
-## Choose an explicit failure policy
+## One name, two different jobs
 
-Exceptionally transforms a failure into a fallback. Handle can map either success or failure to another result. WhenComplete observes the outcome and normally preserves it if the observer succeeds. A failing stage skips ordinary success transformations until recovery is defined.
+Start by looking to the **left of the dot**. A variable called \`worker\` might hold a \`Thread\`. A variable called \`future\` might hold a \`CompletableFuture<Integer>\`. Both objects have a method named \`join()\`. Their jobs are different.
 
-## Compare a fallback and a hard failure
+~~~unpack
+int amount = future.join();
+int amount|Result|If the calculation succeeds, Java takes its Integer result and stores the number in amount.
+future|Object reference|This variable points to a CompletableFuture<Integer>. Think of it as a place where a number or a failure will arrive.
+.join()|Method call|Wait for this future to finish if needed. The empty parentheses mean that the caller supplies no arguments.
+~~~
+
+Try the three calls below. Turn the failure off first. Then switch it back on and compare what reaches the caller.
+
+~~~waiting
+~~~
+
+\`worker.join()\` waits for the **thread to end**. It returns \`void\`, which means there is no result to store. A worker that throws an uncaught exception can still end. Waiting for it does not rethrow its error in the waiting thread.
+
+\`future.get()\` and \`future.join()\` both wait for a **result**. A worker in a pool might finish this calculation and keep running for another hour. Waiting for that worker to end would mean waiting for the wrong thing.
+
+## Catch the same failure twice
+
+Suppose the payment provider explicitly reports “card declined”. We can create a future that already contains the error. This lets us study the reporting rules without a bank account, a network or a race between threads.
 
 ~~~java
 import java.util.concurrent.*;
 
 public class FailurePath {
-    public static void main(String[] args) throws Exception {
-        var failed = CompletableFuture.<Integer>failedFuture(
-            new IllegalStateException("No price"));
-        var observed = failed.whenComplete((v, ex) ->
-            System.out.println(ex.getMessage()));
+    public static void main(String[] args) throws InterruptedException {
+        CompletableFuture<Integer> future = CompletableFuture.failedFuture(
+            new IllegalStateException("card declined"));
+
         try {
-            observed.join();
-        } catch (CompletionException ex) {
-            System.out.println(ex.getCause().getClass().getSimpleName());
+            System.out.println(future.get());
+        } catch (ExecutionException e) {
+            System.out.println("get: " + e.getCause().getMessage());
         }
-        var optional = new CompletableFuture<String>();
-        optional.completeExceptionally(new TimeoutException());
-        System.out.println(optional.exceptionally(ex -> "No suggestions").join());
+
+        try {
+            System.out.println(future.join());
+        } catch (CompletionException e) {
+            System.out.println("join: " + e.getCause().getMessage());
+        }
+
+        String message = future.thenApply(n -> "Paid " + n)
+            .exceptionally(error -> "Payment needs attention")
+            .join();
+        System.out.println(message);
     }
 }
 ~~~
 
 ~~~output
-No price
-IllegalStateException
-No suggestions
+get: card declined
+join: card declined
+Payment needs attention
 ~~~
 
-The observer logs the price error without making it a successful price. The caller sees a CompletionException and examines its cause. The independent recommendations stage has an allowed fallback. Supplying zero as a price would have created a much worse business error.
+The first call wraps the original error in \`ExecutionException\`. This is a **checked exception**. Java checks at compile time that you catch it or let your method declare it. The caller could also be interrupted while waiting. That explains \`throws InterruptedException\` on \`main()\`.
 
-> Tumne wait karna band kar diya. Iska matlab ye nahi ki doosre server ne payment process karna bhi band kar diya.
+The second call wraps the same failure in \`CompletionException\`. This one is **unchecked**. Remove the second \`try\` and its \`catch\`, leaving the print statement. The code compiles, but the exception now escapes and you never see the final message. Both wrappers keep the original problem. Call \`e.getCause()\` to find it.
 
-## Debug a timeout that leaves work running
+The last chain creates a new future. A failed payment skips \`thenApply()\`, so no “Paid” message is produced. \`exceptionally()\` supplies a safe message for the screen. The original future stays failed. Returning a fake amount of zero here would make a failure look like a successful free order.
 
-\`future.get(200, TimeUnit.MILLISECONDS)\` bounds one caller’s wait. \`orTimeout\` completes the future exceptionally if it is still incomplete at its deadline. \`completeOnTimeout\` supplies a normal value instead. The latter two methods affect the same future, so consider other consumers before applying them.
+If the same screen needs to format both outcomes, \`future.handle((value, error) -> error == null ? "Paid " + value : "Check payment")\` receives either result. Keep this display decision separate from whether the bank recorded a charge.
 
-Future completion does not guarantee that network work stopped. Configure connection and read timeouts, propagate a shared deadline and close resources. Retry only transient failures, with a bounded attempt count and remaining budget. Reuse idempotency keys for operations that may have side effects.`,
+## Put a limit on waiting
+
+~~~java
+int amount = future.get(3, TimeUnit.SECONDS);
+~~~
+
+Imagine the bank **has yet to reply**. If three seconds pass first, this call throws \`TimeoutException\`. The caller needs to handle it along with interruption and execution failure. The same future can still receive an answer later.
+
+Compare that with \`future.orTimeout(3, TimeUnit.SECONDS)\`. If the deadline wins, this method makes the future itself finish with an error. Other callers sharing that object also see the failure. For optional content, \`completeOnTimeout()\` can supply a normal fallback value on that same future. An empty recommendations list might be fine. An invented successful charge would be dangerous. None of these choices proves the bank stopped working. Give the network client its own time limits too.
+
+~~~sequence
+0 seconds|Send #42|Save payment attempt 42 and send its unique key to the provider. Show “pending” while waiting.
+3 seconds|Still pending|The screen stopped waiting. The bank may have received the request even if its reply was lost. Keep the original key.
+4 seconds|Paid once|Ask the provider for the status of attempt 42. If it was paid, record the receipt and show it. A second charge would have been a bug.
+~~~
+
+## Decide what to do with the error
+
+For a decline, tell the customer to use another payment method. Repeating the exact same request will rarely help. For a lost response, first look up the original attempt. An **idempotency key** is a unique name for one intended payment. If the provider promises to recognise that key on retries, reuse it for that payment. A new purchase needs a new key.
+
+A temporary outage can affect thousands of payments. If everyone retries in precisely one second, the recovering bank gets hit again all at once. Wait longer after each failure, for example 100 ms and then 200 ms. Engineers call this **backoff**. Add a little randomness, say 0 to 50 ms, so clients spread out. That extra variation is **jitter**. Stop when the remaining time cannot cover another attempt and its wait.
+
+## Debug without hiding the cause
+
+Use \`future.whenComplete((value, error) -> log(value, error))\` to observe the outcome. Here \`log\` stands for your own logging method. If it returns normally, the next stage keeps the original success or failure. Record the attempt ID, time spent and cause. Leave card details out of logs.
+
+If \`future.get()\` throws \`InterruptedException\`, the **waiting thread** received a request to stop waiting. Let the exception travel to its caller when possible. If the method cannot declare it, restore the signal with \`Thread.currentThread().interrupt()\` and leave the work safely. Starting another payment in that catch block would ignore the request to stop.`,
 };

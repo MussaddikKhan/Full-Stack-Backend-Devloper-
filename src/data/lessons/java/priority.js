@@ -60,6 +60,19 @@ export default {
   ],
   body: `An urgent repair should run before an older routine ticket. Among equally urgent repairs the first request should win. Priority alone leaves half that rule unspecified.
 
+## Two urgent tickets arrive together
+
+A is a routine ticket. B and C are urgent, and B arrived first. We want B, then C, then A. A queue ordered only by urgency has no rule for choosing between B and C.
+
+~~~unpack
+var order = Comparator.comparingInt(Ticket::rank).thenComparingInt(Ticket::arrival);
+Comparator.comparingInt|Static method|Build a comparison using an integer. Smaller numbers come first unless we reverse it.
+Ticket::rank|First rule|Read the rank from each ticket. In this system the most urgent work has the smallest number.
+.thenComparingInt(Ticket::arrival)|Tie breaker|If the ranks match, compare the arrival numbers. Give each arrival its own sequence number.
+~~~
+
+Add all three tickets to a PriorityQueue with this rule. Repeated calls to \`jobs.poll()\` should give B, C, A. Printing the queue itself can show another order because its internal arrangement only has to make the **next** ticket easy to find.
+
 ## Order by urgency and then arrival
 
 PriorityQueue exposes the smallest item according to its comparator. Give urgent work a smaller rank. Use a sequence number as a second key so two urgent jobs never depend on an accidental heap arrangement.
@@ -95,7 +108,11 @@ A
 3
 ~~~
 
-B beats C on arrival. Both beat A on rank. Polling repairs the heap before each next choice. The original queue still contains all three entries.
+The comparator checks rank before arrival. B and C both have rank 1, so it compares arrival numbers 2 and 3. B wins. C then beats A because rank 1 beats rank 3 even though A came first.
+
+Why does the last line say 3 after we removed three items? \`new PriorityQueue<>(jobs)\` created a second queue. The loop took items out of \`report\`. The worker’s real queue \`jobs\` still contains all three.
+
+Replace the copy with \`var report = jobs;\`. Now two names point at one queue and the last line prints 0. A monitoring feature that empties a real work queue is the sort of bug a small test like this can prevent.
 
 ## Debug a misleading printout
 

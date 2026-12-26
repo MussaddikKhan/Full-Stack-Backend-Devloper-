@@ -64,6 +64,19 @@ export default {
   ],
   body: `A variable holds a premium customer but its declared type is Customer. A discount calculation chooses the basic option. First ask which method signature the compiler selected, then which object received the call.
 
+## Choose the question, then the person answering it
+
+A printer offers \`show(Object)\` and \`show(String)\`. They share a method name but expect different input types. Java first has to choose one of these signatures. Only then can it decide which implementation runs.
+
+~~~unpack
+Object text = "Java";
+Object|Declared type|The compiler uses this type when deciding which overload can accept text.
+text|Variable|This is the name passed to printer.show(text). Its declaration does not change when it holds a String.
+"Java"|Actual object|This value is a String. It can be stored here because every String is also an Object.
+~~~
+
+With \`Base printer = new Child();\`, the compiler selects \`show(Object)\` for \`printer.show(text)\`. At runtime the child supplies its override of **that signature**. Now call \`printer.show("Java")\`. The literal has the declared type String, so the compiler selects \`show(String)\`. The child's object overload cannot replace that choice.
+
 ## Resolve the signature
 
 Overloading uses different parameter lists under one name. The compiler examines the declared receiver and argument types. It first looks for applicable fixed-arity methods without boxing, then allows boxing, and finally considers variable arity. A more specific applicable method can win. Changing only the return type gives no usable overload.
@@ -96,7 +109,15 @@ base string
 base string
 ~~~
 
-The first argument has type Object. The compiler chooses show(Object), then the receiver selects its Child override. The literal and cast select show(String). Child inherits that implementation unchanged. The cast here is safe because text actually holds a String.
+The same text reaches the same printer three times. The expressions passed to it have different declared types.
+
+| Argument | Signature chosen at compile time | Implementation at runtime |
+| --- | --- | --- |
+| \`text\` | \`show(Object)\` | Child overrides it, printing child object |
+| \`"Java"\` | \`show(String)\` | Child inherits it, printing base string |
+| \`(String) text\` | \`show(String)\` | The cast selects the String version again |
+
+A cast does not rewrite the object. Change the declaration to \`Object text = 7;\`. The first call still has an Object argument, but the cast in the third call now fails with \`ClassCastException\` before the printer runs. That separates a bad argument from a bad override.
 
 > Pehle argument ka declared type dekho. Usse signature milega. Phir receiver ka actual object dekho. Usse us signature ka implementation milega.
 

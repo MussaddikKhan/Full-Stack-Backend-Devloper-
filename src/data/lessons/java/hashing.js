@@ -23,7 +23,7 @@ export default {
       title: "During doubling, why can a bucket split into two positions?",
       answer:
         "Doubling a power-of-two table exposes one more index bit. An entry stays at index i or moves to i plus the old capacity depending on that bit.",
-      followUp: "Does ordinary resize call each key’s hashCode again?",
+      followUp: "Does ordinary resize call each key’s hashCode() again?",
       reply:
         "OpenJDK keeps the spread hash with each entry and uses it during redistribution.",
     },
@@ -51,10 +51,10 @@ export default {
       id: "hashing-2",
       section: "HashMap internals",
       scenario: true,
-      title: "What if every key returns 1 from hashCode?",
+      title: "What if every key returns 1 from hashCode()?",
       answer:
         "Distinct keys can still be distinguished by equality, but they all crowd one bin and lookups can get much slower.",
-      followUp: "Is the equals contract violated?",
+      followUp: "Is the equals() contract violated?",
       reply:
         "A constant hash can satisfy the contract. Distribution quality and correctness are different concerns.",
     },
@@ -83,7 +83,7 @@ export default {
       section: "HashMap internals",
       title: "Why does ConcurrentHashMap reject null values?",
       answer:
-        "A null lookup unambiguously indicates absence at that observation. In concurrent code a separate containsKey check can race with another writer.",
+        "A null lookup unambiguously indicates absence at that observation. In concurrent code a separate containsKey() check can race with another writer.",
       followUp: "How can I record a known miss?",
       reply:
         "Use a deliberate value representing absence, with an appropriate expiry rule.",
@@ -93,7 +93,7 @@ export default {
       section: "HashMap internals",
       scenario: true,
       title:
-        "Two threads update per-book view counts. Is get followed by put safe on ConcurrentHashMap?",
+        "Two threads update per-book view counts. Is map.get(key) followed by map.put(key, count) safe on ConcurrentHashMap?",
       answer:
         "Each operation is safe on its own but both threads can read the same old count. Use merge(id, 1, Integer::sum) to update one mapping atomically.",
       followUp: "Can this protect totals across a cluster?",
@@ -102,6 +102,23 @@ export default {
     },
   ],
   body: `A library has 100,000 books. A student supplies ID 42. Scanning every book until the IDs match works, but that makes the lookup cost grow with the catalog. A map lets us organize the data around the lookup we actually perform.
+
+## How can a brand-new key find an old book?
+
+Imagine you stored Java under a key representing book 7. Later the web server receives another request for ID 7. It creates a fresh key object. Expecting it to be the exact same object as yesterday’s key would break almost every lookup.
+
+~~~unpack
+String title = books.get(new Key(7));
+String title|Result|The value associated with the matching key. HashMap can return null for a missing entry or a stored null.
+books.get|Method|Use the key’s hash to narrow the search, then look for a matching key in that part of the map.
+new Key(7)|Search object|A newly created key. It can find the original entry when equality uses the ID and equal keys have matching hash codes.
+~~~
+
+~~~sequence
+Request|ID 7|The key describes the book we want. Its hash code helps choose where to look.
+Bucket|7 and 8|Different keys can land in the same bucket. This example forces a collision, so a bucket alone cannot identify the book.
+Compare|Java|Compare candidate keys. The key equal to 7 wins. A search for 8 reaches the same bucket but returns SQL.
+~~~
 
 ## Start with the public API
 
@@ -115,7 +132,7 @@ System.out.println(titles.size());
 System.out.println(titles.get(42));
 ~~~
 
-The last put uses an existing key, so it returns the previous title Java. The size stays two. The new value for 42 is Java 17. HashMap allows a null key and null values, so a null result from get can mean either absence or an explicit null mapping. Use \`containsKey\` when the distinction matters.
+The last put uses an existing key, so it returns the previous title Java. The size stays two. The new value for 42 is Java 17. HashMap allows a null key and null values, so a null result from get can mean either absence or an explicit null mapping. Use \`containsKey()\` when the distinction matters.
 
 ## A lookup, step by step
 
@@ -184,5 +201,9 @@ Java
 SQL
 ~~~
 
-Both keys reach the same bucket. The generated record equality still checks id, so replacing 7 leaves 8 intact. For a real key remove the constant hash override. To avoid a normal size-triggered resize for 100 expected mappings at load 0.75, request at least ceil(100 / 0.75) slots. OpenJDK rounds the table size to a power of two. Over-reserving can make iteration expensive.`,
+The first printed title, Java, looks like an old result. It is supposed to be old. \`books.put(new Key(7), "Java 17")\` installs the new title and **returns the previous one**. Print \`books.get(new Key(7))\` on the following line and you will see Java 17.
+
+There are still only two keys. Both were sent to the same bucket by our deliberately bad hash function. The record’s equality check keeps 7 separate from 8, so replacing 7 leaves the last lookup for 8 returning SQL.
+
+Delete the artificial \`hashCode()\` override for a real key. The answer stays the same, but Java can usually skip many unrelated candidates. A correct output alone cannot prove that lookup is fast.`,
 };

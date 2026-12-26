@@ -14,7 +14,7 @@ export default {
         "No. Both parameter types erase to List, causing a signature clash.",
       followUp: "What is a clearer alternative?",
       reply:
-        "Use meaningful names such as saveBooks and saveMembers, or share one generic operation when the behavior really is identical.",
+        "Use meaningful names such as saveBooks() and saveMembers(), or share one generic operation when the behavior really is identical.",
     },
     {
       id: "generics-2",
@@ -50,6 +50,19 @@ export default {
     },
   ],
   body: `A library stores book IDs and student names. Both are lists. Accidentally adding a student name to the ID list should fail while you write the code, before a real borrower hits the endpoint.
+
+## Put a rule on the box
+
+Suppose student cards are numbered 4 and 7. Someone tries to put \`"pending"\` in the same list. Should we find out when we write the line or when the report tries to add up the numbers hours later?
+
+~~~unpack
+List<Integer> ids = List.of(4, 7);
+List|Interface|An ordered group of entries. It defines operations such as asking for the entry at a position.
+<Integer>|Type argument|The entries must be Integer objects. Java converts the literals 4 and 7 to that type automatically.
+List.of(4, 7)|Static method|Make an unmodifiable list containing the two IDs. Read the first with ids.get(0).
+~~~
+
+Try \`ids.add("pending")\`. The compiler refuses the wrong type. Now try \`ids.add(8)\`. The type is fine, but this particular list refuses changes when the program runs. These are two separate rules. Use \`new ArrayList<>(ids)\` if you need a modifiable copy.
 
 ## Why add angle brackets?
 
@@ -123,5 +136,9 @@ public class MoveValues {
 [2.5, 4, 7]
 ~~~
 
-Now swap the arguments. The compiler cannot promise that a Double can enter a List of Integer. Read the incompatible bounds in the first compiler error and trace them back to the arguments. Restore their order instead of adding an unchecked cast.`,
+\`result\` already contains 2.5. A Double is a Number and so is an Integer. The helper reads 4 and then 7 from \`ids\` and appends both to the destination. It never clears that list, so 2.5 stays first.
+
+Now try \`moveAll(result, ids)\`. The helper would have to promise that every Number in the source, including 2.5, can go into a list intended for Integer values. The compiler cannot make that promise. That is what an error about **incompatible bounds** is protecting.
+
+The type checker cannot enforce every rule here. The original \`ids\` was built with \`List.of()\`. Adding even an Integer directly to it would fail at runtime. A destination has to accept both the value’s type and the operation itself.`,
 };

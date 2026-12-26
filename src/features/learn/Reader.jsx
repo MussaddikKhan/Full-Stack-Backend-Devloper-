@@ -1,7 +1,7 @@
 import Solved from "./Solved";
 import Checkpoint from "./Checkpoint";
 import { useEffect, useState, lazy, Suspense } from "react";
-import { Link, useParams, useSearchParams, Navigate } from "react-router-dom";
+import { Link, useParams, Navigate } from "react-router-dom";
 import {
   ArrowRight,
   ArrowLeft,
@@ -11,13 +11,10 @@ import {
   Check,
   Download,
   FileCode2,
-  ListChecks,
   BookOpen,
 } from "lucide-react";
 import { chapters, courses } from "./course";
-import { useProgress } from "../../hooks/useProgress";
 import Syllabus from "./Syllabus";
-import StudySession from "../study/Question";
 import "../../styles/reader.css";
 const Prose = lazy(() => import("./Prose"));
 const key = "prepare-reading";
@@ -32,9 +29,8 @@ function Outline({ lesson, go }) {
   const [section, setSection] = useState(0);
   const heads = [
     ...lesson.parts.map((p) => p.heading),
-    ...(lesson.topic === "java"
-      ? ["Solved questions (" + lesson.questions.length + ")", "Self-check"]
-      : ["Self-check", "Interview questions"]),
+    "Solved questions (" + lesson.questions.length + ")",
+    "Self-check",
   ];
   useEffect(() => {
     function update() {
@@ -59,50 +55,7 @@ function Outline({ lesson, go }) {
           {heading}
         </button>
       ))}
-      {lesson.topic !== "java" && (
-        <button className="jump" onClick={() => go(lesson.parts.length + 1)}>
-          <ListChecks />
-          Practice ({lesson.questions.length})
-        </button>
-      )}
     </aside>
-  );
-}
-function Exercises({ lesson }) {
-  const { done } = useProgress();
-  const [params, setParams] = useSearchParams();
-  const active = lesson.questions.find((q) => q.id === params.get("open"));
-  const open = (q) =>
-    setParams(q ? { open: q.id } : {}, {
-      replace: true,
-      preventScrollReset: true,
-    });
-  return (
-    <section className="lesson-part exercises">
-      <h2>Interview questions</h2>
-      <p>
-        Explain the idea aloud first. Then check the answer and try the
-        follow-up without looking.
-      </p>
-      {lesson.questions.map((q) => (
-        <button key={q.id} className="item" onClick={() => open(q)}>
-          <span>{q.title}</span>
-          {done.includes(q.id) ? (
-            <Check aria-label="Studied" />
-          ) : (
-            <ChevronRight />
-          )}
-        </button>
-      ))}
-      {active && (
-        <StudySession
-          q={active}
-          open={open}
-          items={lesson.questions}
-          close={() => open(null)}
-        />
-      )}
-    </section>
   );
 }
 export default function Reader() {
@@ -184,14 +137,9 @@ export default function Reader() {
             <Clock3 />
             {Math.ceil(lesson.body.split(/\s+/).length / 160)} min read
           </span>
-          <button
-            onClick={() =>
-              go(lesson.parts.length + (course.id === "java" ? 0 : 1))
-            }
-          >
+          <button onClick={() => go(lesson.parts.length)}>
             <MessagesSquare />
-            {lesson.questions.length}{" "}
-            {course.id === "java" ? "answers" : "questions"}
+            {lesson.questions.length} answers
           </button>
           {course.id === "java" && codeSection >= 0 && (
             <button
@@ -243,7 +191,7 @@ export default function Reader() {
               <Prose text={part.text} />
             </section>
           ))}
-          {course.id === "java" && <Solved lesson={lesson} />}
+          <Solved lesson={lesson} />
         </Suspense>
         <Checkpoint lesson={lesson} />
         <div className="study-end">
@@ -257,7 +205,6 @@ export default function Reader() {
             </Link>
           )}
         </div>
-        {course.id !== "java" && <Exercises lesson={lesson} />}
         <div className="turn-page">
           {prev && (
             <Link to={prev.path}>

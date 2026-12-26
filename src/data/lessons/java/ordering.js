@@ -20,7 +20,7 @@ export default {
       section: "Comparable & Comparator",
       title: "Where do missing scores go?",
       answer:
-        "Use Comparator.nullsLast around the score comparator for nullable scores. Explicitly define how an absent row differs from an absent score.",
+        "Use Comparator.nullsLast() around the score comparator for nullable scores. Explicitly define how an absent row differs from an absent score.",
       followUp: "What if I reverse the whole comparator?",
       reply:
         "It also reverses the null placement. Reverse the value comparison first.",
@@ -29,11 +29,11 @@ export default {
     {
       id: "ordering-3",
       section: "Comparable & Comparator",
-      title: "Why prefer comparingInt over comparing for an int getter?",
+      title: "Why prefer comparingInt() over comparing for an int getter?",
       answer:
         "It compares primitive int keys and can avoid boxing them into Integer objects.",
       followUp: "Does that fix ties?",
-      reply: "No. Add thenComparing for a secondary rule.",
+      reply: "No. Add thenComparing() for a secondary rule.",
     },
     {
       id: "ordering-4",
@@ -58,9 +58,22 @@ export default {
   ],
   body: `Two candidates both score 90. A sorted report shows both, but a TreeSet shows only one. The same comparison rule is doing two different jobs.
 
+## Are two scores the same student?
+
+A and B both earned 90. C earned 75. A sorted list keeps both top scorers. A sorted set uses a comparison result of zero to mean “this entry is already represented”. Sorting only by marks can make B disappear from the set.
+
+~~~unpack
+Comparator<Entry> order = score.thenComparing(Entry::id);
+Comparator<Entry>|Interface|A rule that compares two entries and reports which should come first.
+score.thenComparing|Method|Use the existing score rule first. Only if it reports a tie do we use the next rule.
+Entry::id|Method reference|Take the ID from each entry and use those IDs to break the tie.
+~~~
+
+Compare A and B again. Their marks tie, but their IDs differ. Now the set keeps both. If the business rule is “one entry per student regardless of score”, use a separate lookup by student ID. Ordering a report and enforcing uniqueness are separate decisions.
+
 ## Define what a tie means
 
-Comparable defines a type’s natural order through \`compareTo\`. Comparator supplies a separate rule for one use case. A negative result means the first argument belongs earlier, zero means the values tie under this rule, and a positive result means it belongs later.
+Comparable defines a type’s natural order through \`compareTo()\`. Comparator supplies a separate rule for one use case. A negative result means the first argument belongs earlier, zero means the values tie under this rule, and a positive result means it belongs later.
 
 For a ranking, compare scores from high to low. If scores tie, compare the permanent candidate ID from low to high. Applying reversed to the complete chain would reverse the ID order too.
 
@@ -90,7 +103,11 @@ public class Rankings {
 [A, B, C]
 ~~~
 
-The TreeSet finds zero when comparing A with B so it does not insert A. The original list still contains three rows. The final sort uses the ID tie breaker to put A first. Sorting a List is stable, so sorting on score alone would keep B before A.
+B enters the TreeSet with 90. A comes next with 90 too. The comparison rule looks only at the score and returns zero. The set treats the entry as already present. C scores 75 and enters normally. That accounts for the printed size of 2.
+
+The next operation sorts the **original list**, which still has all three candidates. \`reversed()\` puts high scores first. \`thenComparing(Entry::id)\` places A before B inside the tie. Mapping each entry to its ID gives \`[A, B, C]\`.
+
+Build the TreeSet with that full comparison instead. Its size becomes 3. If you applied the better ordering only to the old set after insertion, you could never recover A. The choice of comparison mattered at insertion time.
 
 > Score barabar hai, student alag hai. TreeSet ko doosra student bhi rakhna hai to score ke baad ID compare karo.
 

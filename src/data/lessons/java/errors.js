@@ -49,6 +49,23 @@ export default {
   ],
   body: `A student tries to borrow a book. Sometimes the book is already out. Sometimes the database is unavailable. Returning “book missing” for both would tell the student a lie and send the engineer looking in the wrong place.
 
+## Where does the next line run?
+
+A file import promises a title on its first line. An empty file breaks that promise. Returning an empty title would let the importer behave as though it read a real book. Instead, we can stop this operation and explain what went wrong.
+
+~~~unpack
+throw new EOFException("Missing header");
+throw|Keyword|Leave the ordinary path now. Java looks for a catch block that can handle this problem.
+new EOFException|Exception class|Build an object describing an unexpected end of file. EOF stands for end of file.
+"Missing header"|Message|Say which piece of the file was expected. The name of the exception alone cannot tell us that.
+~~~
+
+~~~sequence
+Reader|No line|readLine() gives null when there is nothing left to read. A blank line would be an empty String instead.
+Parser|Throws|The header method detects the missing first line. Any later processing in that method is skipped.
+Caller|Catches|A matching catch block can report the problem and let the next file run. It does not return to the failed line.
+~~~
+
 ## Follow the call stack
 
 Think of the controller calling a borrowing service, which calls a repository. Each caller pauses until the next method returns. When the repository throws an exception, normal execution stops there. Java searches this method and then its callers for a matching catch block. As it leaves a try statement, associated cleanup runs.
@@ -124,5 +141,9 @@ title
 Missing header
 ~~~
 
-The empty input throws EOFException. The resource closes before the caller catches it. Replace the empty string with a single newline. Now readLine returns an empty string. Decide whether a blank header also violates your requirements.`,
+The first \`readLine()\` reads up to the newline and returns “title”. Java closes the reader before control goes back to the caller. The second line “Java” is never requested.
+
+On the second pass there are no characters. \`readLine()\` gives null, \`header()\` throws an EOFException and the reader closes on this path too. The caller’s matching catch prints the stored message.
+
+Change the second input to \`"\\n"\`. This file has a first line of length zero. The method returns an empty String and you see a blank line. If the format requires visible text, check \`first.isBlank()\` after handling null. Now you can distinguish a missing line from an invalid one.`,
 };

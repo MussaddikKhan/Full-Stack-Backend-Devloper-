@@ -72,7 +72,7 @@ export default {
     0,
     [
       "The body failure",
-      "The later close failure is available through getSuppressed.",
+      "The later close failure is available through getSuppressed().",
     ],
     [
       "The close failure",
@@ -81,6 +81,23 @@ export default {
     ["No exception", "Automatic cleanup does not swallow failures."],
   ],
   body: `A file writer reports that the disk is full. While unwinding the operation, closing the writer also fails. If you report only the final failure, the original clue disappears.
+
+## Two failures arrive together
+
+A file write fails because the disk is full. While closing the buffer, Java tries to send the last few bytes and that fails too. Which error will the caller receive? The answer depends on how we arrange cleanup.
+
+~~~unpack
+try (var file = new Handle("file"); var buffer = new Handle("buffer")) {
+try|Keyword|The declarations in parentheses give Java responsibility for closing each resource that successfully opened.
+var file|First resource|This is opened first and stays available while the buffer is closed.
+var buffer|Second resource|This is opened last and closed first. In this example both handles deliberately throw when closed.
+~~~
+
+~~~sequence
+Body fails|Write|Save the first error. We still need to release everything opened successfully.
+Close second|Buffer|Closing the buffer fails too. Java attaches that failure to the first one and continues cleanup.
+Close first|File|The file close also fails. The caller sees the write failure and can inspect both cleanup errors with getSuppressed().
+~~~
 
 ## Separate three relationships
 
@@ -118,9 +135,19 @@ close buffer
 close file
 ~~~
 
-The body throws first. Buffer closes before file. Both close exceptions stay attached to the body failure. Remove the throw from the body and run again. Now the buffer exception becomes primary and the file exception is suppressed.
+Every \`Handle.close()\` in this experiment throws. Track which problem happened first.
 
-> Pehli galti write mein hui thi. Close bhi fail hua, lekin diagnosis shuru write se karoge. Baaki failures getSuppressed mein milenge.
+| Moment | Primary error | Attached errors |
+| --- | --- | --- |
+| Write fails | write failed | None yet |
+| Buffer closes | write failed | close buffer |
+| File closes | write failed | close buffer, then close file |
+
+\`failure.getMessage()\` prints the write error. The loop over \`failure.getSuppressed()\` prints the other two. Java attempted both closes even though the first failed.
+
+Remove just the throw in the body. Now the first error really is “close buffer”. The file error is attached to it. The primary failure depends on what happened earlier.
+
+> Pehli galti write mein hui thi. Close bhi fail hua, lekin diagnosis shuru write se karoge. Baaki failures getSuppressed() mein milenge.
 
 ## Debug a finally block that hides failures
 

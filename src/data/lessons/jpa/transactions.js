@@ -41,6 +41,18 @@ export default {
   ],
   body: `Borrowing a book changes two things. A copy becomes unavailable and a loan appears in the student’s history. If the second write fails, the first one must not remain committed. Define that boundary in the service that owns the complete operation.
 
+## The book nobody borrowed
+
+At 10 AM the database shows copy 42 available with no active loan. Asha borrows it. At 10:01 the database says the copy is unavailable, but there is no loan to tell the librarian who took it. One write succeeded and the other failed.
+
+~~~sequence
+Begin|Available|Start a transaction around the entire borrowing operation. The original state is what we must get back if this operation fails.
+First write|Unavailable|The copy is claimed inside the transaction. The operation still has to record the borrower.
+Insert fails|Rollback|Undo the claim along with the failed operation. Another request can now borrow the copy. On success we would commit both changes.
+~~~
+
+A **transaction** is a group of database operations we ask the database to finish together. This solves the half-finished loan. It leaves a second question. How do we stop two successful callers each believing they own the same copy? We will need to control concurrent updates as well.
+
 ## The transaction boundary
 
 ~~~java
@@ -74,11 +86,13 @@ Optimistic locking lets work proceed and checks for conflicting edits at write t
 
 A database constraint can provide a final guard. In PostgreSQL a unique index on copy_id where returned_at is null permits only one active loan per physical copy, while preserving history.
 
-## Common surprises
+## Prove that a failure really undid the claim
 
-A call from one method to another through \`this\` bypasses the ordinary Spring proxy. An annotation on the inner method might never start the intended new transaction. A checked exception also need not trigger rollback under default rules. Choose a rollback policy and test it explicitly.
+Force the loan insert to fail after the copy has been marked unavailable. Allow the service call to end. Use a **fresh transaction** to read the copy and count its loans. The expected pair is available and zero loans. A copy still marked unavailable means we must investigate the transaction boundary.
 
-> SQL log mein UPDATE dikh gaya matlab commit hua, aisa nahi hai. Doosri transaction se dobara padh ke dekho.
+Start at the caller. Spring normally puts a wrapper, called a proxy, in front of a managed service. The wrapper handles starting or joining a transaction. A direct call through \`this.borrow()\` inside the same object skips that wrapper. The inner annotation alone may therefore have no effect.
 
-Write a test that forces insertion to fail, lets the transaction finish, then queries the copy from a fresh transaction. Test race conditions with two separate transactions. A single test transaction cannot reproduce two independent checkouts.`,
+Next inspect how the failure leaves the method. If the code catches an exception and returns “failed” like an ordinary success, Spring may have no reason to roll back unless rollback has already been requested. By default an unchecked exception escaping the transactional call triggers rollback, while a checked exception generally needs an explicit rollback rule.
+
+Finally run two independent transactions against the same available copy. Hold the first open while the second tries to claim it. After completion, verify one active loan, its actual borrower and an unavailable copy. One test checks failure halfway through a request. The other checks interference between requests.`,
 };

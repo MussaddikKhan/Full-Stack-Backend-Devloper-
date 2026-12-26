@@ -10,7 +10,7 @@ export default {
       section: "Boxing & decimal money",
       title: "Why can == appear to work on small boxed integers?",
       answer:
-        "Some boxed values are cached. Two references can point at one cached object. Use Objects.equals for nullable wrapper values.",
+        "Some boxed values are cached. Two references can point at one cached object. Use Objects.equals() for nullable wrapper values.",
       followUp: "What happens when one side is an int?",
       reply:
         "The Integer can be unboxed for numeric comparison and null then fails.",
@@ -18,10 +18,10 @@ export default {
     {
       id: "wrappers-2",
       section: "Boxing & decimal money",
-      title: "What is the difference between parseInt and valueOf on text?",
+      title: "What is the difference between parseInt() and valueOf() on text?",
       answer:
-        "Integer.parseInt returns a primitive int and Integer.valueOf returns an Integer. Both reject invalid integer text.",
-      followUp: "Does parseInt remove spaces?",
+        "Integer.parseInt() returns a primitive int and Integer.valueOf() returns an Integer. Both reject invalid integer text.",
+      followUp: "Does parseInt() remove spaces?",
       reply:
         "No. Strip permitted whitespace first and validate the permitted range.",
     },
@@ -56,6 +56,19 @@ export default {
   ],
   body: `A wallet receives a discount of zero for one customer and no discount field for another. Zero is a known quantity. Missing data may mean a pricing service failed. Model that distinction before doing arithmetic.
 
+## Zero rupees and a missing price
+
+The number 0 answers a question. An empty field might mean nobody asked it yet. A Java \`int\` always holds a number. The class \`Integer\` lets a variable refer to a number object, and that reference can also be \`null\`.
+
+~~~unpack
+int applied = Objects.requireNonNullElse(discount, 0);
+int applied|Primitive variable|The rest of this calculation needs an actual whole number.
+Objects.requireNonNullElse|Static method|Java’s Objects class has a method that selects the first argument if present. Otherwise it uses the second.
+discount, 0|Arguments|For this store, a missing discount means take zero off the bill. A discount of 20 would still be used.
+~~~
+
+Try \`int applied = discount;\` when \`discount\` is null. To get an integer, Java tries to call \`discount.intValue()\`. There is no object to ask, so the line throws \`NullPointerException\`. The conversion is hidden in the assignment. This is often the first place to look when a line with no visible method call crashes.
+
 ## Move between values and objects
 
 An int stores a primitive whole number. Integer is a reference type that can be null. Java can box an int into an Integer automatically and unbox it to call arithmetic instructions. Collections such as List use reference types, so a list of counts uses Integer.
@@ -89,7 +102,11 @@ public class Invoice {
 0
 ~~~
 
-Here the business rule explicitly allows a missing discount to mean zero. Dividing ₹10 among three people exposes a separate problem. Three rounded shares sum to ₹9.99. Allocate the remaining paise to one share using a documented rule and verify that the sum returns to ₹10.
+The missing discount becomes the first zero. Now look at the bill. \`price.divide(..., 2, RoundingMode.HALF_UP)\` asks for two decimal places. Each share is ₹3.33. Multiplying it by three gives ₹9.99. We lost a paisa by rounding **each share**.
+
+A payment service could work in paise. Divide 1,000 by 3 to get 333 with a remainder of 1. Give one payer the extra paisa. Now 334 + 333 + 333 is exactly 1,000. Agree on who takes the remainder and test the sum.
+
+The final 0 has another meaning. \`price.compareTo(...)\` returns zero for equal numeric values. The amounts 10.00 and 10.0 have different numbers of decimal places. \`BigDecimal.equals()\` takes that difference into account. The method you choose depends on what “equal” means for this field.
 
 > Zero discount ka matlab price pata hai. Missing discount ka matlab ho sakta hai ki service se jawab hi nahi aaya. Pehle business rule samjho.
 

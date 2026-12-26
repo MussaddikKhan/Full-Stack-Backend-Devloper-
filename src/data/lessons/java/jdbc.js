@@ -29,9 +29,9 @@ export default {
     {
       id: "jdbc-3",
       section: "JDBC & result sets",
-      title: "How do executeQuery and executeUpdate differ?",
+      title: "How do executeQuery() and executeUpdate() differ?",
       answer:
-        "executeQuery returns a ResultSet. executeUpdate returns a count for updates such as a conditional debit.",
+        "executeQuery() returns a ResultSet. executeUpdate() returns a count for updates such as a conditional debit.",
       followUp: "Why check the count?",
       reply:
         "A successful SQL execution can update zero rows when the balance condition fails.",
@@ -49,13 +49,26 @@ export default {
     },
   ],
   check: [
-    "Which call should immediately follow getInt when SQL null is meaningful?",
+    "Which call should immediately follow getInt() when SQL null is meaningful?",
     2,
     ["next()", "This moves to another row."],
     ["Read another column", "That changes which getter was most recent."],
     ["wasNull()", "It reports null for the immediately preceding column read."],
   ],
   body: `A database column allows an unknown price. Your Java report turns every missing price into zero. The query was correct. The data loss happened when the result crossed into Java.
+
+## Did the store give away a book?
+
+Two price cells look different in the database. One contains 0, meaning the book is free. The other contains SQL NULL, meaning the price has yet to be decided. A report shows both as free. Where did we lose the distinction?
+
+~~~unpack
+int price = rows.getInt(1);
+int price|Primitive|This variable cannot represent a missing number. It must hold a whole number.
+rows.getInt|JDBC method|Read an integer from the current row. For SQL NULL this getter returns zero.
+1|Column number|JDBC counts columns from one. We are asking for the first selected column, not the first row.
+~~~
+
+After \`rows.next()\` brings us to a row, call \`rows.getInt(1)\` and immediately ask \`rows.wasNull()\`. The second call tells you whether the **last getter** encountered SQL NULL. If you read another column first, the answer will describe that other column. Try a real zero and a missing price in separate runs.
 
 ## Understand the cursor
 
@@ -116,9 +129,13 @@ public class ReadPrice {
 true
 ~~~
 
-The primitive int cannot contain null. The getter returns zero, and wasNull reports what happened on the most recent column read. Replace updateNull with \`rows.updateInt(1, 0)\`. The first line stays zero and the second changes to false.
+The program deliberately writes SQL NULL to the first column before reading the row. \`rows.getInt(1)\` must give the Java caller an int, so it returns the JDBC default of 0. The following \`rows.wasNull()\` prints true. The two lines together mean “unknown price”.
 
-> Column mein zero tha ya SQL null tha, sirf getInt se pata nahi chalega. Agla column padhne se pehle wasNull check karo.
+Replace \`rows.updateNull(1)\` with \`rows.updateInt(1, 0)\`. The first print stays 0 and the second becomes false. That pair means “free”. A test checking only the price number would pass for both cases and miss the bug.
+
+In a report, read the missing-value flag immediately and pass a nullable value or an explicit missing-price result onward. Once a layer passes only the primitive zero, the screen cannot reconstruct what was in the database.
+
+> Column mein zero tha ya SQL null tha, sirf getInt() se pata nahi chalega. Agla column padhne se pehle wasNull() check karo.
 
 ## Debug a partial transfer
 

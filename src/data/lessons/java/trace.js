@@ -80,7 +80,7 @@ export default {
     },
   ],
   check: [
-    "The wrapper says invalid quantity. The cause points to parseInt in quantity. What is the best next inspection?",
+    "The wrapper says invalid quantity. The cause points to parseInt() in quantity. What is the best next inspection?",
     1,
     [
       "Retry the whole import repeatedly",
@@ -96,6 +96,19 @@ export default {
     ],
   ],
   body: `The screen shows “Import failed”. The application logs show thirty lines of Java errors. You have five minutes to explain what happened. Start with one failing row, reproduce it, and find where valid input first turned into the wrong value.
+
+## Find the smallest input that breaks
+
+The import accepted \`book,12\` yesterday. Today it rejects \`book, 12 \`. Both quantities look like twelve on screen. Before changing the database or adding retries, pass just the second field to the number parser.
+
+~~~unpack
+int units = Integer.parseInt(" 12 ");
+Integer|Class|Java provides number conversion helpers on this class.
+.parseInt|Static method|Read a whole number written as text. If the text cannot be parsed, the assignment never happens.
+" 12 "|Input|There is a space on either side. The method will throw NumberFormatException even though the digits are correct.
+~~~
+
+Try \`Integer.parseInt(" 12 ".strip())\`. This time the result is 12. Now try \`"1 2"\`. It should still fail. A fix that removes every space would silently change a broken entry into a valid order. Decide which input formats your importer actually promises to accept.
 
 ## Reproduce before editing
 
@@ -134,7 +147,11 @@ NumberFormatException
 12
 ~~~
 
-The first call catches a numeric conversion error and wraps it in a domain error. The last call succeeds. The two inputs look very similar. Put quotation marks around the second field while inspecting it. Spaces now become visible.
+The first two lines describe **one failed import**. \`quantity()\` calls the number parser, which throws NumberFormatException. The \`load()\` method catches it, adds the message “Invalid quantity” and passes the original error into the new exception’s constructor.
+
+Read \`failure.getCause().getClass().getSimpleName()\` from left to right. Find the earlier error, ask for its class, then print just that class’s name. Without the cause argument we would lose this trail.
+
+The last 12 comes from a different row, \`"book,12"\`. The sample input changed. To prove a repair, apply the whitespace fix to the parser and run both original inputs again.
 
 ## Step through the failure
 
@@ -145,7 +162,7 @@ Follow this four-step walkthrough of the call to load. At the conversion step, s
 
 ## Read the trace in two passes
 
-First read the outer exception and business message. It tells you which operation failed. Follow the Caused by chain to the deepest useful failure. In this case it is NumberFormatException. Now find the first frame belonging to your project in that cause. It points to \`ImportTrace.quantity\` beside parseInt.
+First read the outer exception and business message. It tells you which operation failed. Follow the Caused by chain to the deepest useful failure. In this case it is NumberFormatException. Now find the first frame belonging to your project in that cause. It points to \`ImportTrace.quantity\` beside parseInt().
 
 ~~~text
 IllegalArgumentException: Invalid quantity
@@ -190,5 +207,5 @@ return value;
 | book,0 | Quantity must be positive | Boundary |
 | book,xyz | Invalid quantity with original cause | Wrong type |
 
-After repair the first call succeeds silently because the try block only prints failures. Put \`System.out.println\` around that call to see 12 twice. Keep the failing input as a regression test. Never log entire customer records to investigate one field.`,
+After repair the first call succeeds silently because the try block only prints failures. Put \`System.out.println()\` around that call to see 12 twice. Keep the failing input as a regression test. Never log entire customer records to investigate one field.`,
 };

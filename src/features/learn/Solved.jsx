@@ -1,3 +1,4 @@
+import Terms from "./Terms";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Bookmark, Check } from "lucide-react";
@@ -42,8 +43,14 @@ export default function Solved({ lesson }) {
               </button>
             </div>
           </div>
-          <h3>{q.title}</h3>
-          {q.brief && <p>{q.brief}</p>}
+          <h3>
+            <Terms>{q.title}</Terms>
+          </h3>
+          {q.brief && (
+            <p>
+              <Terms>{q.brief}</Terms>
+            </p>
+          )}
           <Solution q={q} inline />
           {notes[q.id] && (
             <details>

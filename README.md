@@ -7,13 +7,15 @@ Prepare is a React learning site for Java backend interviews. It contains 91 les
 
 ### Read Core Java
 
+Each chapter starts with a concrete example. Select a dotted term for an explanation in the reader. Blue Java names include classes and interfaces, and teal calls have method notes. Code walkthroughs match expressions to their role. Use the arrows on a diagram to step through a decision.
+
 1. Select **Learn → Core Java**. Expand **Collections → List → ArrayList** or type a class name into **Find a topic**. On mobile, open **Core Java · Topics**. Use **Code** to jump to the complete file and **Answers** to jump to solved questions. The MCQ follows the solutions.
 2. Step through the ArrayList slots, download `PageResults.java`, and run `java PageResults.java` from the download folder with JDK 17 or later. Insert `ids.set(0, 10);` before the first add to reproduce a bounds failure. Compare the size with the index.
 3. In **Exceptions & debugging → Stack traces & breakpoints**, follow the import failure, switch on `strip()` and change the input. The browser walkthrough uses four preset inputs. Run the downloadable source locally to test your own edits.
 4. In **Concurrency**, reproduce a lost update, compare it with an atomic increment and inspect a blocked worker. The virtual thread variation in **Modern Java** needs JDK 21. The original downloadable example uses a Java 17 executor.
 5. **All 70 Java programs** downloads a ZIP with the lesson order, run commands and expected results. Individual code excerpts in the articles focus on the surrounding explanation. The blocks with a filename and download button are self-contained.
 
-Core Java questions open within the article, including links from search, company tracks, scenarios and old bookmarks. Existing notes are available beneath the corresponding answer. Other subjects retain their original practice dialogs. These materials teach common interview topics. No question list can predict every interview.
+Core Java questions open within the article, including links from search, company tracks, scenarios and old bookmarks. Existing notes are available beneath the corresponding answer. Every Learn article includes solved answers and follow-ups before the self-check. Separate practice sessions for the other subjects still support notes and answer reveal. These materials teach common interview topics. No question list can predict every interview.
 
 ### Other study options
 
@@ -70,6 +72,7 @@ Serve the contents of `dist/` over HTTP. Relative asset paths and hash routing s
 - `src/features` separates the lesson reader, question library, study session and template viewer.
 - `src/hooks` handles progress, notes and migration from the earlier site.
 - `src/data/lessons` contains one file per article, its practice prompts and the ordered lesson registry. `java/roadmap.js` defines Java branches, and `build/coreJava.js` extracts the runnable program and expected output from each article. `src/data/checks.js` provides the self-checks.
+- `src/data/glossary` holds the reader definitions. In an article, an `unpack` fence contains a line of code and ordered rows of `token|role|explanation`. A `sequence` fence holds three steps of `label|value|explanation`. The visual examples live in `src/features/learn/figures`.
 - `src/data/topics`, `practice` and `cases` separate subject material, additional exercises and full design rounds. Keep question IDs stable because tracks, bookmarks and notes use them.
 - `src/styles` contains base, reader, library and study styles.
 - `tests` contains the JavaScript, PostgreSQL and Java checks.

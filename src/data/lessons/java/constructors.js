@@ -69,7 +69,7 @@ export default {
     },
   ],
   check: [
-    "Why does Child.printFee initially see zero?",
+    "Why does Child.printFee() initially see zero?",
     2,
     ["The class was never loaded", "The static initializer has already run."],
     [
@@ -82,6 +82,25 @@ export default {
     ],
   ],
   body: `A child class sets a fee to 20. A method called inside the parent constructor prints zero. The same method prints 20 a moment later. Follow one construction from class initialization to the final object.
+
+## Why a fee briefly looks free
+
+A constructor is the code that sets up a new object. Our \`Child\` class inherits from a parent. Imagine adding a print statement to each part of the setup. You might expect the first fee you see to be 20 because the child says \`int fee = 20;\`. Java has some work to do before that line runs.
+
+~~~unpack
+Child child = new Child();
+Child|Class|This type inherits behaviour from a parent and defines its own fee.
+child|Variable|This name receives the finished object reference after construction succeeds.
+new Child()|Object creation|Java reserves space, sets fields to defaults and runs the constructor chain. The empty parentheses supply no arguments.
+~~~
+
+~~~sequence
+Allocation|0|Space exists for the whole object. The default value of an int field is zero.
+Parent runs|Prints 0|The parent calls a method that the child overrides. Java picks the child’s method even though the child’s field initializer has not run.
+Child runs|Now 20|The fee initializer finally writes 20. A later call on the completed object prints the intended fee.
+~~~
+
+If a real constructor sent that first fee to a billing service, the mistake would survive long after the object looked correct. Keep overridable calls out of constructors.
 
 ## Separate class work from object work
 
@@ -118,11 +137,18 @@ class ready
 0
 ~~~
 
-The parent calls a method that can be overridden. Dispatch already selects Child.printFee even though fee still has its default zero. Child’s field initializer runs later. The second object repeats construction but the class initialization block has already run.
+Count **class initializations** separately from **objects created**.
+
+1. The first \`new Child()\` triggers class initialization. The static block prints “class ready”.
+2. During construction, the parent calls \`printFee()\`. Java finds the override in Child. The fee field still holds its default 0.
+3. The child’s initializer sets the fee to 20. The explicit \`child.printFee()\` after construction sees 20.
+4. The second \`new Child()\` creates another object. Its parent again calls the override too early, so the fourth line is 0. There is no second static message and no explicit print after this construction.
+
+Move the print out of the parent constructor and call it only on a finished object. That removes the accidental zero without forcing the parent to understand a child’s fields.
 
 > Child object ban raha hai, par parent ka constructor abhi chal raha hai. Child ka method call ho sakta hai jab uski fields ki asli values abhi set hi nahi hui hain.
 
 ## Debug a partially built object
 
-Break in Parent and step into printFee. Inspect the actual class and value of fee. Move the call out of construction, or use a private helper that only reads initialized parent state. Avoid publishing this to a listener or starting a thread from the constructor. Another caller could see unfinished fields.`,
+Break in Parent and step into printFee(). Inspect the actual class and value of fee. Move the call out of construction, or use a private helper that only reads initialized parent state. Avoid publishing this to a listener or starting a thread from the constructor. Another caller could see unfinished fields.`,
 };

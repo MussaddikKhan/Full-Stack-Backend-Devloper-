@@ -10,7 +10,7 @@ export default {
       section: "Serialization & transient",
       title: "How does Externalizable differ from Serializable?",
       answer:
-        "Externalizable supplies readExternal and writeExternal to control the data format explicitly. Reconstruction requires a public no-argument constructor.",
+        "Externalizable supplies readExternal() and writeExternal() to control the data format explicitly. Reconstruction requires a public no-argument constructor.",
       followUp: "What cost comes with that control?",
       reply:
         "The code must maintain field order, validation and version handling.",
@@ -58,6 +58,19 @@ export default {
   ],
   body: `A saved report restores the correct name but its temporary preview is missing. Decide which state belongs in durable data and which state should be rebuilt.
 
+## What should travel with a saved report?
+
+A report has a name, a temporary preview and an application-wide format setting. You save it to bytes today and open it next week. Should it remember every one of those values? Java’s default object serialization has different rules for each kind of field.
+
+~~~unpack
+transient String preview = "draft";
+transient|Keyword|Leave this field out when Java writes the object using default serialization.
+String preview|Instance field|Each report can have its own preview. The program can rebuild it from the saved information.
+"draft"|Initializer|Used when constructing a new report. Ordinary initialization of this serializable class is skipped when restoring it from the stream.
+~~~
+
+The restored name is Sales because it travelled with the object. The preview comes back as \`null\`. The static format value belongs to the class and still reads 2 because we changed it after saving. If you require a preview on every restored report, rebuild and validate it explicitly.
+
 ## Trace the object graph
 
 Ordinary Java serialization writes instance state for Serializable objects and follows non-transient references. Static fields belong to a class. Transient fields are skipped by the default mechanism. An unexpected non-serializable object along a reachable path can trigger NotSerializableException.
@@ -100,7 +113,11 @@ null
 2
 ~~~
 
-Name was saved. Preview was skipped and remains at its reference default. The serializable class’s ordinary field initializer did not run again on this deserialization path. Format shows the current class state. The stream never captured that static value.
+The restored name is Sales because the default format saved that instance field. The preview prints null. \`transient\` excluded the value and the ordinary initializer in the serializable Report class did not rerun while restoring it. A new Report constructed normally would still start with “draft”.
+
+The last 2 comes from the currently loaded class. We changed \`Report.format\` **after** saving the bytes. A static field belongs to the class, so reopening one old report cannot reset it for every other report in the application.
+
+For a quick check, give the preview a different initializer and repeat the round trip. It will still restore as null. Rebuild a required preview from trusted stored data instead of depending on that initializer.
 
 > Object ke saath instance data gaya. Static field class ki thi aur transient preview save hi nahi hua.
 

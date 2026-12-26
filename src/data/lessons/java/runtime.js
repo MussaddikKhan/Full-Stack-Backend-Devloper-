@@ -23,7 +23,7 @@ export default {
         "System is a class in java.lang. Its static field out refers to a PrintStream. The compiler chooses that stream’s println(int) overload for 7.",
       followUp: "Can the output destination change?",
       reply:
-        "Yes. A process can redirect standard output and Java also provides System.setOut.",
+        "Yes. A process can redirect standard output and Java also provides System.setOut().",
     },
     {
       id: "java-launcher",
@@ -92,9 +92,22 @@ export default {
   ],
   body: `You write a few lines of Java, press Run, and see a number on the screen. What happened in between? Follow one tiny wallet program from a text file to the processor that calculates a balance.
 
+## Read one line before running the file
+
+Your wallet shows ₹500. A shop asks for ₹120. On paper you would write 500 − 120 and get 380. In Java, we will give the two numbers names, \`balance\` and \`spend\`. The line that shows the answer looks longer than the maths.
+
+~~~unpack
+System.out.println(balance - spend);
+System|Class|Java supplies a class called System. A class groups related data and actions under one name.
+.out|Field|A field is a named piece of data. This one gives us an object that can write text to the usual output, normally your terminal.
+.println(balance - spend)|Method call|Java does the subtraction first. It passes 380 to the println method, which displays it and starts a new line.
+~~~
+
+Does this line also update the wallet? Imagine running it twice. Both times it prints 380 because nothing saved the answer back into \`balance\`. To change the value you would write \`balance = balance - spend;\`. Keep that distinction in mind when you start building services. Showing a successful payment and actually changing a balance are two separate actions.
+
 ## From source code to output
 
-Imagine you’re building a wallet. It holds ₹500, and the owner spends ₹120. Before adding a database, a login screen or Spring Boot, prove that one calculation works.
+We know what the last line should do. Now follow the journey of the whole file. Each step produces something the next step needs.
 
 ~~~flow
 Source code|Wallet.java|This is the text you edit. The file name matches the public class. The processor cannot execute these words directly.
@@ -103,7 +116,7 @@ Bytecode|Wallet.class|This file contains instructions for a Java Virtual Machine
 Runtime|JVM|The virtual machine loads the class and runs main. The program calculates 500 minus 120 and prints 380.
 ~~~
 
-Save this as \`Wallet.java\`. Read the middle three lines first. An \`int\` stores a whole number. The equals sign assigns a value to a name. The expression inside \`println\` calculates a result and prints it.
+Save this as \`Wallet.java\`. Read the middle three lines first. An \`int\` stores a whole number. The equals sign assigns a value to a name. The expression inside \`println()\` calculates a result and prints it.
 
 ~~~java
 public class Wallet {
@@ -119,7 +132,14 @@ public class Wallet {
 380
 ~~~
 
-A class groups code under a name. In this Java 17 program, \`main\` is the starting method. \`public\` makes it accessible to the launcher, \`static\` lets the launcher call it without building a Wallet object, and \`void\` means the method returns no value. The \`String[]\` receives command-line arguments.
+Start at \`main()\`. Java stores 500 in \`balance\` and 120 in \`spend\`. At the print statement it looks up those values, subtracts 120 from 500 and sends 380 to the terminal. The braces close the method and the class.
+
+Now take apart \`public static void main(String[] args)\`.
+
+- **How does Java start?** \`public\` lets the launcher reach the method. \`static\` means the launcher can call it without creating a Wallet object first. \`void\` means it sends no result back to the caller. Printing 380 on screen is a separate action.
+- **Can we give it input?** \`String[] args\` holds words supplied on the command line. \`java Wallet 900\` passes “900” but the program still prints 380. We never read that argument.
+
+If you changed the 500 in the file and still saw 380, check which version actually ran. That is easier to see when we run the tools ourselves.
 
 ## Compile it yourself
 

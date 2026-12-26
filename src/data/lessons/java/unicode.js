@@ -28,7 +28,7 @@ export default {
     {
       id: "unicode-2",
       section: "Unicode & encoding",
-      title: "How can names that look identical fail equals?",
+      title: "How can names that look identical fail an equals() check?",
       answer:
         "A composed character and a base letter plus combining mark can display alike with different code units.",
       followUp: "What can normalize them?",
@@ -53,7 +53,7 @@ export default {
       answer:
         "Interning returns a canonical String reference. A collector feature such as G1 string deduplication may share internal storage between distinct strings.",
       followUp: "Can deduplication make reference comparison correct?",
-      reply: "No. Use equals for content.",
+      reply: "No. Use equals() for content.",
     },
   ],
   check: [
@@ -67,6 +67,23 @@ export default {
     ["Two UTF-16 units", "That is the number of code points here."],
   ],
   body: `A customer enters a name containing an emoji. Your length check counts three characters for what appears to be two. The database and the browser may be measuring different things.
+
+## How long is A😀?
+
+A person sees two symbols. Java’s \`String\` stores a sequence of units called UTF-16 code units. The letter A uses one. This emoji needs two working together. Sending that same text as UTF-8 uses a different way of writing the numbers down.
+
+~~~unpack
+byte[] bytes = name.getBytes(StandardCharsets.UTF_8);
+byte[]|Array type|A sequence of 8-bit pieces, like the pieces sent over a network.
+name.getBytes|Method|Ask the String object to turn its text into bytes.
+StandardCharsets.UTF_8|Encoding|Choose the rules for that conversion explicitly. The reader must use the same rules to reconstruct the text.
+~~~
+
+~~~sequence
+UTF-16|1 + 2 = 3|name.length() counts code units. Cutting at index 2 leaves half the emoji.
+Code points|1 + 1 = 2|The letter and this particular smile each have one Unicode number. Some visible symbols use several numbers together.
+UTF-8|1 + 4 = 5|A storage limit measured in bytes must allow five bytes here. Counting visible symbols will not tell you that.
+~~~
 
 ## Separate bytes, code units and code points
 
@@ -97,7 +114,11 @@ public class TextSize {
 true
 ~~~
 
-A uses one unit and one UTF-8 byte. The emoji uses two units and four UTF-8 bytes. The last line uses a code-point boundary. Cutting at index two instead would leave half of a pair.
+The three sizes answer three questions. How many UTF-16 units are in the String? 3. How many Unicode code points? 2. How many bytes does this UTF-8 message need? 5.
+
+\`name.offsetByCodePoints(0, 2)\` advances by two complete code points and lands at UTF-16 index 3. \`name.substring(0, 3)\` gives the entire original name and the equality test prints true.
+
+Replace \`end\` with 2. The cut falls between the emoji’s two units. Java permits that cut. Seeing a replacement symbol later can look like a network error even though the damage already happened when shortening the name.
 
 > Screen par kitne symbols dikhe, String mein kitne code units hain aur file mein kitne bytes hain, ye teen alag sawaal hain.
 

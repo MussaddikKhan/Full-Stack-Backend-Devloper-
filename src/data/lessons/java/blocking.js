@@ -54,6 +54,23 @@ export default {
   ],
   body: `An importer reads 500 rows per second but writes only 100. After one minute an unbounded queue could hold about 24,000 waiting rows. A larger queue postpones the problem. Decide what the producer should do when space runs out.
 
+## What happens to the second row?
+
+Picture a tray with space for one import row. The reader puts A in the tray. The writer is still busy. B arrives. Our choice of queue method decides whether to wait, report a problem or quietly lose a row through a bug.
+
+~~~unpack
+BlockingQueue<String> jobs = new ArrayBlockingQueue<>(1);
+BlockingQueue<String>|Interface|A queue with methods that can wait for space or wait for an item. Here each item is a String.
+jobs|Shared variable|The reader and writer both need access to this same queue.
+new ArrayBlockingQueue<>(1)|Constructor call|Create a queue with a fixed limit of one waiting item. An item being processed has already left the queue.
+~~~
+
+~~~sequence
+Reader|Put A|jobs.put("A") succeeds because the tray is empty. The queue is now full.
+Reader|B refused|jobs.offer("B") immediately returns false. If the reader ignores that answer, B is lost. A call to put() would wait here.
+Writer|Take A|jobs.take() frees the slot. A new offer for B can now succeed. Someone must actually retry it.
+~~~
+
 ## Put a limit on waiting work
 
 ArrayBlockingQueue takes a fixed capacity. A producer can wait with put, immediately check with offer, or offer for a limited time. A consumer can wait with take or choose a timed poll. This feedback from a slow consumer is called backpressure.
@@ -83,13 +100,17 @@ true
 B
 ~~~
 
-A fills the only slot. The first offer of B fails immediately. Once A leaves, the timed offer succeeds immediately because the timeout is a maximum wait. This example deliberately retains B for retry.
+\`jobs.put("A")\` fills the only slot. \`jobs.offer("B")\` tries once and returns false. That answer is important. The queue has made no promise to remember B.
+
+\`jobs.take()\` then removes A and frees a slot. The timed \`offer()\` tries B again and succeeds immediately. The one second argument is a **maximum wait**. We already have space, so no delay is required. The last call to \`take()\` gets B.
+
+Would replacing the first \`offer()\` with \`put()\` work? In this particular program the same thread is responsible for making space on the next line. It would wait forever before reaching that line. A blocking producer needs a consumer that can actually run.
 
 > Queue bhar gayi to producer kya karega? Wait, retry ya reject ka decision pehle lo. False return ignore kiya to job gayab ho sakti hai.
 
 ## Debug a worker that never finishes
 
-Replacing the first offer with put would block the only thread before it could reach take. In a thread dump look for a producer parked inside put and verify that a consumer can actually run. Separate worker capacity where necessary and handle interruption during shutdown.
+In a thread dump, start with the producer waiting inside \`jobs.put()\`. Now find the worker responsible for \`jobs.take()\`. If all workers are busy producing rows and every consumer is queued behind them, nobody can free a slot. Reserve a worker for consumption or separate the two pools. Handle interruption so waiting workers can stop during shutdown.
 
-In a service, never silently ignore a false offer. Reject with a retriable response, persist for later processing or apply a defined discard policy. Monitor oldest task age alongside queue size.`,
+In a service, never silently ignore a false result from \`jobs.offer(row)\`. Reject with a retriable response, persist for later processing or apply a defined discard policy. Monitor oldest task age alongside queue size.`,
 };

@@ -38,6 +38,18 @@ export default {
   ],
   body: `The page shows 25 books with their authors. Locally it feels instant. In production the endpoint issues 26 database queries before returning the same 25 rows. Let’s account for every trip.
 
+## Shrink the page to three books
+
+Assume each book has a different author. We load the books first and leave author details to be fetched when the screen asks for a name. Start with an empty persistence context, the place where the current operation keeps track of loaded entities.
+
+~~~sequence
+Book query|1 trip|The first query gives us three books and their author IDs. We still need the author names.
+Read names|3 more trips|The first access to each unloaded author can trigger another query. Three different IDs need three separate lookups in this example.
+Page total|4 trips|One list query plus three individual queries. On a page of 25 distinct authors the same pattern can produce 26 trips.
+~~~
+
+Now make all three books share one author. The first lookup may populate the context and the other two can reuse the same object. That explains why a tiny test database can hide this performance problem. Count actual SQL statements with different author IDs.
+
 ## Count trips before optimizing
 
 ~~~java
@@ -77,7 +89,11 @@ With two or three purposeful queries the page can outperform a huge single join.
 
 > Sirf query count mat gino. Kitni rows transfer hui aur kitna data repeat hua, woh bhi dekho.
 
-## Build a revealing test
+## Check that the faster screen still tells the truth
 
-Seed one book with zero authors, another with three and several books sharing one author. Clear the persistence context before measuring. Assert the result size, order and SQL count. Then increase the page size. If statement count grows linearly again, investigate a relationship still being traversed.`,
+The first version of our model has one author per book. Add three books with different authors and inspect a fresh load. If the first query returns books and the loop looks up each author separately, you will see four statements. Increase to 25 distinct authors. The same pattern now produces 26.
+
+For a fetch join, verify both the number of queries and the returned book IDs. Include a book with no author if the relationship allows it. An inner join may look faster simply because it dropped that book. Clear the persistence context before measuring so yesterday’s loaded authors cannot hide lookups.
+
+Now test the later version with multiple authors. Give the first book three authors and request a page of two books. A raw limit of two joined rows could return just two of the first book’s authors. The correct result has two distinct books **and all the requested authors**. Select the book IDs first, load their authors and reconstruct the original order. This test catches both missing books and incomplete children.`,
 };

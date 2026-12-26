@@ -24,7 +24,7 @@ export default {
         "Positive infinity under floating-point rules. Zero divided by floating-point zero gives NaN.",
       followUp: "How should I detect an unusable result?",
       reply:
-        "Check Double.isFinite when an application requires a real finite value. Use Double.isNaN for NaN.",
+        "Check Double.isFinite() when an application requires a real finite value. Use Double.isNaN() for NaN.",
     },
     {
       id: "narrow-cast",
@@ -55,7 +55,7 @@ export default {
         "The int multiplication can overflow before conversion to long. Cast one operand to long before multiplying.",
       followUp: "How can I detect overflow explicitly?",
       reply:
-        "Use Math.multiplyExact with the desired numeric type and handle ArithmeticException.",
+        "Use Math.multiplyExact() with the desired numeric type and handle ArithmeticException.",
       scenario: true,
     },
     {
@@ -98,6 +98,19 @@ export default {
   ],
   body: `A progress bar reports zero after three out of four lessons. The formula looks right. The trouble is the type of the intermediate result. Trace it before changing the display.
 
+## Where did three quarters go?
+
+You completed three lessons out of four. Java sees the whole numbers 3 and 4. If you divide them as whole numbers, four fits inside three zero times. The remainder is dropped. Putting that answer in a decimal variable afterwards gives 0.0.
+
+~~~unpack
+double ratio = (double) done / total;
+double ratio|Destination|The variable can store a number with a fractional part. Its type alone cannot change a calculation that already finished.
+(double) done|Cast|Ask Java to treat the value 3 as 3.0 before dividing. The original variable still holds an integer.
+/ total|Division|Now one side is a double, so Java uses decimal-capable division. The answer is 0.75.
+~~~
+
+Move the parentheses to write \`(double) (done / total)\`. Java must finish the inner calculation first. The result is back to zero. When you debug a formula, work from the innermost parentheses outwards.
+
 ## Know what fits in a variable
 
 Java checks variable types at compile time. byte, short, int and long hold signed whole numbers using 8, 16, 32 and 64 bits. A char holds an unsigned UTF-16 code unit. float and double approximate real numbers. A boolean holds true or false.
@@ -134,7 +147,11 @@ public class ProgressMath {
 2
 ~~~
 
-Both inputs of the first division are int, so 3 divided by 4 truncates toward zero before assignment converts the result to double. Casting one operand earlier changes the division itself. The compound addition converts the sum back to byte and wraps at 127.
+The first two answers isolate the division bug. \`done / total\` produces 0 before the assignment stores it as 0.0. \`(double) done / total\` uses 3.0 as the first operand, so the fraction survives.
+
+The third line is a different surprise. A \`byte\` has eight bits and a signed range from −128 to 127. Adding 1 to 127 makes 128 as an \`int\`. The \`+=\` operation squeezes the result back into a byte. The remaining bit pattern represents −128. Java has reported no error.
+
+For the last three lines, follow \`i\`. At 0, 1 and 2 the condition \`i == done\` is false, so Java prints the number. At 3 that condition is true. \`break\` leaves the loop **before** printing. Change \`done\` to 4 and you should now see 3 as well.
 
 > Division ke baad cast karoge to jo fraction pehle hi kat gaya, woh wapas nahi aayega. Ek number ko divide karne se pehle double banao.
 

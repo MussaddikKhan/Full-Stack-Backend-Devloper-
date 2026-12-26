@@ -76,7 +76,7 @@ export default [
     section: "Language & OOP",
     title: "What prints when you compare two strings?",
     answer:
-      "For objects, == checks whether both references point to the same object. String.equals checks the characters.",
+      "For objects, == checks whether both references point to the same object. Calling a.equals(b) on a String checks the characters.",
     followUp: "Predict both lines before running the code.",
     reply:
       "The first prints false because new creates two objects. The second prints true because the text matches.",
@@ -98,10 +98,10 @@ export default [
     section: "Language & OOP",
     title: "When would you use a Java record?",
     answer:
-      "A record is a compact way to carry values. Java creates the constructor, accessors, equals, hashCode and toString. I could use one for a book summary.",
+      "A record is a compact way to carry values. Java creates the constructor, accessors, equals(), hashCode() and toString(). I could use one for a book summary.",
     followUp: "Can a record contain a mutable list?",
     reply:
-      "Yes. Its field reference is final but the list contents can still change. Make a defensive copy with List.copyOf when needed.",
+      "Yes. Its field reference is final but the list contents can still change. Make a defensive copy with List.copyOf() when needed.",
     code: 'record Book(long id, String title) {}\nvar book = new Book(1, "Dune");\nSystem.out.println(book.title());',
   },
   {
@@ -123,7 +123,7 @@ export default [
       "Binary floating point cannot store many decimal fractions exactly. I would use integer minor units with a currency or BigDecimal built from decimal text. State the scale and rounding rule when converting.",
     followUp: "Does 2.0 equal 2.00 in BigDecimal?",
     reply:
-      "compareTo returns zero. equals also checks scale and returns false, which matters in a HashMap.",
+      "compareTo() returns zero. equals() also checks scale and returns false, which matters in a HashMap.",
     code: 'var amount = new BigDecimal("0.10")\n    .add(new BigDecimal("0.20"));',
   },
   {
@@ -152,7 +152,7 @@ export default [
     title: "How does a HashMap find a value?",
     answer:
       "It uses the key’s hash to narrow the search to a bucket. When keys share a bucket, it compares keys for equality. A lookup usually takes constant time.",
-    followUp: "Why override hashCode with equals?",
+    followUp: "Why override hashCode() with equals()?",
     reply:
       "Equal keys must have the same hash. Otherwise a lookup using an equal object could search the wrong bucket. Avoid changing fields used in a key’s hash after insertion.",
   },
@@ -162,7 +162,7 @@ export default [
     scenario: true,
     title: "Why did a key disappear from a HashMap after an edit?",
     answer:
-      "If a field used in hashCode changes after insertion, lookup may search a different bucket. The entry still exists but the new hash may never match it. I choose a stable immutable identifier as the key.",
+      "If a field used in hashCode() changes after insertion, lookup may search a different bucket. The entry still exists but the new hash may never match it. I choose a stable immutable identifier as the key.",
     followUp: "Does a hash collision imply equality?",
     reply:
       "No. Different keys may share a hash. In OpenJDK 17 a crowded bucket can become a tree once the table is large enough. Equal keys must always have equal hashes.",
@@ -173,7 +173,7 @@ export default [
     scenario: true,
     title: "Removing inactive users during a loop sometimes fails. Why?",
     answer:
-      "An enhanced for loop uses an iterator. Structural edits through the list can invalidate that iterator and trigger ConcurrentModificationException. Use removeIf on a mutable list or the iterator’s own remove method.",
+      "An enhanced for loop uses an iterator. Structural edits through the list can invalidate that iterator and trigger ConcurrentModificationException. Use removeIf() on a mutable list or the iterator’s own remove() method.",
     followUp: "Does fail-fast guarantee thread safety?",
     reply:
       "No. Detection is best effort. A CopyOnWriteArrayList iterator sees a snapshot, useful for frequent reads and rare edits.",
@@ -247,18 +247,18 @@ export default [
     section: "Exceptions, streams & lambdas",
     title: "How do you filter a list with streams?",
     answer:
-      "A stream describes a series of operations. filter keeps matching elements, map transforms them and toList collects the results.",
+      "A stream describes a series of operations. filter() keeps the matching elements, map() transforms each of them and toList() collects the results.",
     followUp: "What does the example return?",
     reply:
-      "It returns [4, 8]. Only 2 and 4 pass the test. The original list stays unchanged. In Java 17, the list from Stream.toList is unmodifiable.",
+      "It returns [4, 8]. Only 2 and 4 pass the test. The original list stays unchanged. In Java 17, the list from Stream.toList() is unmodifiable.",
     code: "var result = List.of(1, 2, 3, 4).stream()\n    .filter(n -> n % 2 == 0)\n    .map(n -> n * 2)\n    .toList();",
   },
   {
     id: "flatmap",
     section: "Exceptions, streams & lambdas",
-    title: "When does flatMap help?",
+    title: "When does flatMap() help?",
     answer:
-      "Mapping orders to their lines produces a stream of lists. flatMap turns each order into a stream of lines and joins those streams into a single sequence.",
+      "Mapping orders to their lines produces a stream of lists. flatMap() turns each order into a stream of lines and joins those streams into a single sequence.",
     followUp: "Can I reuse a stream after count()?",
     reply:
       "No. Create another stream from the collection. Intermediate operations run lazily as the terminal operation requests values.",
@@ -270,7 +270,7 @@ export default [
     scenario: true,
     title: "Why does collecting invoices into a map throw Duplicate key?",
     answer:
-      "Two invoices can belong to the same customer. The two-argument toMap collector cannot decide which value to keep. Choose the rule first. For totals I would add amounts, assuming one currency.",
+      "Two invoices can belong to the same customer. The two-argument toMap() collector cannot decide which value to keep. Choose the rule first. For totals I would add amounts, assuming one currency.",
     followUp: "What if the UI needs every invoice?",
     reply:
       "Use groupingBy(Invoice::customerId) to retain the list for each customer.",
@@ -282,7 +282,7 @@ export default [
     scenario: true,
     title: "Why is the fallback database query running on cache hits?",
     answer:
-      "Java evaluates the argument to orElse before calling the method. orElseGet accepts a supplier and runs it only when the Optional is empty.",
+      "Java evaluates the argument to orElse() before calling the method. orElseGet() accepts a supplier and runs it only when the Optional is empty.",
     followUp: "When would you return Optional?",
     reply:
       "For a single result that may legitimately be absent, such as a book by ISBN. An empty list is usually clearer for a multi-result search.",
@@ -329,7 +329,7 @@ export default [
       "Two threads can read the same count, add one separately and write back the same result. Starting at 5, both could write 6.",
     followUp: "Would volatile fix this?",
     reply:
-      "Volatile helps threads see writes but does not make the whole increment atomic. For a shared in-memory counter, AtomicInteger.incrementAndGet performs one atomic update.",
+      "Volatile helps threads see writes but does not make the whole increment atomic. For a shared in-memory counter, AtomicInteger.incrementAndGet() performs one atomic update.",
   },
   {
     id: "visibility",
@@ -359,7 +359,7 @@ export default [
     title:
       "Two requests both see a missing cache entry. How do you avoid duplicate local computation?",
     answer:
-      "I would use ConcurrentHashMap.computeIfAbsent for a short, side-effect-free computation. A separate containsKey and put can race even on a thread-safe map.",
+      "I would use ConcurrentHashMap.computeIfAbsent() for a short, side-effect-free computation. A separate containsKey() and put can race even on a thread-safe map.",
     followUp: "What if loading takes seconds?",
     reply:
       "Avoid blocking a map computation on network I/O. Coordinate one in-flight future per key, remove failed entries and bound waiting time. This only coordinates one process.",
@@ -381,8 +381,8 @@ export default [
     title:
       "A page needs price and stock from two APIs. How would you combine them?",
     answer:
-      "If independent, start two CompletableFuture calls on an executor sized for that workload. Combine their values with thenCombine. Set client timeouts and decide whether missing stock should fail the page or show unknown.",
-    followUp: "Does orTimeout cancel the actual HTTP request?",
+      "If independent, start two CompletableFuture calls on an executor sized for that workload. Combine their values with thenCombine(). Set client timeouts and decide whether missing stock should fail the page or show unknown.",
+    followUp: "Does orTimeout() cancel the actual HTTP request?",
     reply:
       "It completes the future exceptionally. The underlying work can continue. Set time limits on the client itself.",
     code: "var price = CompletableFuture.supplyAsync(api::price, pool);\nvar stock = CompletableFuture.supplyAsync(api::stock, pool);\nvar view = price.thenCombine(stock, View::new)\n    .orTimeout(500, TimeUnit.MILLISECONDS);",

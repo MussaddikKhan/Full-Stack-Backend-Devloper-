@@ -70,6 +70,19 @@ export default {
   ],
   body: `Suppose the college sends you a catalog with two million titles. Your laptop can load a small sample. The service container has only 512 MB. How do you make the work depend on one batch rather than the entire file?
 
+## Process a file you cannot fit in memory
+
+A clerk can count titles by reading each page and keeping a running total. Carrying the entire library to the desk first would make the job harder. Java can also read a file a line at a time.
+
+~~~unpack
+try (var lines = Files.lines(file, StandardCharsets.UTF_8)) {
+try|Resource management|Java closes the stream when this block finishes, including when a later operation throws.
+Files.lines|Static method|Open a stream that supplies lines of text as you consume them. You do not get a list holding every line.
+file, StandardCharsets.UTF_8|Arguments|Give the path to the file and the rule for converting bytes into text. The writer used UTF-8 too.
+~~~
+
+Take a file containing Java, a blank line and SQL. Start at zero, add one for Java, skip the blank line and add one for SQL. The count is two. A later call to \`lines.toList()\` on a fresh stream would collect all lines again. The memory benefit depends on what you do after opening the file.
+
 ## Bytes become characters
 
 Files store bytes. A character encoding tells a reader how to interpret those bytes as text. UTF-8 can represent both Java and जावा. Choosing the wrong encoding may turn names into unreadable characters. Use a byte stream for an image and a character reader with an explicit charset for a text file.
@@ -95,7 +108,7 @@ Here the format is one title per line. Null means end of input. An empty line is
 
 ## Find the hidden collection
 
-Replacing \`readAllLines\` with a stream does not automatically bound memory. Calling \`toList()\` on that stream still collects every item. Sorting the full input can require buffering too. A set containing every ID ever encountered can become as large as the file.
+Replacing \`readAllLines()\` with a stream does not automatically bound memory. Calling \`toList()\` on that stream still collects every item. Sorting the full input can require buffering too. A set containing every ID ever encountered can become as large as the file.
 
 For a database import, read 500 validated records, write that batch, release its objects and continue. Five hundred is a starting experiment. Measure throughput, memory and rollback cost. When Hibernate tracks managed entities, flushing alone does not release those references. Clear the persistence context after the writes are safely synchronized.
 
@@ -136,5 +149,9 @@ public class TitleImport {
 2
 ~~~
 
-The empty middle line fails the predicate. Change it to three spaces and compare isEmpty with isBlank. If opening the path fails, check the exception type, the absolute path and the process working directory before changing the parser.`,
+The text written to the file contains three lines, Java, an empty line and SQL. \`Files.lines()\` supplies them without their line endings. The filter asks \`!s.isBlank()\` and keeps the two titles. \`count()\` triggers reading and returns 2.
+
+Replace the middle empty line with three spaces. The result stays 2. Now try \`!s.isEmpty()\` in the filter. The result becomes 3 because a line with spaces has characters even though it looks blank.
+
+The inner \`try\` closes the stream before the outer \`finally\` tries to delete the temporary file. If opening a real file fails, inspect the resolved path, permissions and encoding. If opening succeeds and the count is wrong, print each rejected line between brackets.`,
 };

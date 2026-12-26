@@ -1,3 +1,4 @@
+import Terms from "./Terms";
 import { useState } from "react";
 import { Check, RotateCcw, Download } from "lucide-react";
 import { checks } from "../../data/checks.js";
@@ -55,7 +56,9 @@ export default function Checkpoint({ lesson }) {
             </button>
           )}
         </div>
-        <p>{prompt}</p>
+        <p>
+          <Terms>{prompt}</Terms>
+        </p>
         {options.map(([label], i) => (
           <button
             className={
@@ -78,7 +81,7 @@ export default function Checkpoint({ lesson }) {
               <strong>
                 {choice === correct ? "Correct. " : "Try again. "}
               </strong>
-              {options[choice][1]}
+              <Terms>{options[choice][1]}</Terms>
             </p>
           )}
         </div>

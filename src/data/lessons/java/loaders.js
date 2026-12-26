@@ -40,7 +40,7 @@ export default {
       section: "Class loading & JARs",
       title: "Why can a class fail to cast to a class with the same name?",
       answer:
-        "The defining class loaders can differ. Inspect getClassLoader on both actual and expected types.",
+        "The defining class loaders can differ. Inspect getClassLoader() on both actual and expected types.",
       followUp: "How can plugins share a contract?",
       reply:
         "Load the shared interface in a common parent and keep private implementations in child loaders.",
@@ -67,6 +67,23 @@ export default {
     ],
   ],
   body: `Your IDE finds a class but the server fails before main can finish. Reinstalling the JDK changes nothing. Compare the class files available during compilation with the ones actually loaded.
+
+## Finding a class and running its setup
+
+Suppose an exchange-rate class prints a message when it first sets up its rates. Your application discovers the class at startup. Does the message have to appear immediately? Java lets code ask for a class without asking it to run its static setup yet.
+
+~~~unpack
+Class.forName(name, false, LoadOrder.class.getClassLoader());
+Class.forName|Static method|Ask Java for a Class object describing a type named at runtime.
+name, false|Name and switch|Use this class name and do not request initialization during this lookup.
+LoadOrder.class.getClassLoader()|Loader|Use the component that located our example class to find the requested type as well.
+~~~
+
+~~~sequence
+Look up|loaded|The class can be found. Its static setup has not printed anything yet.
+First field read|initializing|Reading Rates.tax requires this class to be initialized. Its static setup runs and the value becomes 5.
+Second read|5 again|The same initialized class supplies the current value. The setup message does not repeat.
+~~~
 
 ## Separate loading, linking and initialization
 
@@ -100,7 +117,11 @@ initializing
 5
 ~~~
 
-The class literal and loading request do not force this static initializer to run. The first read of the nonconstant field does. The second read uses the initialized state. Changing tax to a compile-time constant can let the compiler inline its value without initializing Rates.
+The initial \`Rates.class\` gives us a class object. The lookup with \`false\` does not request initialization. That is why “loaded” appears before “initializing”.
+
+Now watch the first \`System.out.println(Rates.tax)\`. Java must evaluate its argument **before** printing it. Reading this nonconstant static field triggers the static block, which prints “initializing”. Java then sets tax to 5 and the waiting print statement can finally show that number. The second read gets 5 without repeating setup.
+
+Change the second argument of \`Class.forName()\` to \`true\`. The initialization message moves ahead of “loaded”. Nothing has moved in the source file. We changed which operation first requires the class to be ready.
 
 > Compile ke time kaunsi JAR mili aur runtime mein kaunsi JAR load hui, dono ka version aur actual path compare karo.
 

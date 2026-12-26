@@ -23,7 +23,7 @@ export default {
         "clear releases element references in the current ArrayList implementation but keeps its backing storage. Inspect which arrays are retained and whether other owners still hold the books.",
       followUp: "How would you release unused slots?",
       reply:
-        "For long-lived lists that will stay small, trimToSize or replace the list if ownership permits. Repeated trimming before growth wastes copies.",
+        "For long-lived lists that will stay small, trimToSize() or replace the list if ownership permits. Repeated trimming before growth wastes copies.",
       scenario: true,
     },
     {
@@ -39,7 +39,7 @@ export default {
     {
       id: "arraylist-4",
       section: "ArrayList",
-      title: "Which remove call deletes the number 50?",
+      title: "Which list.remove() overload deletes the number 50?",
       answer:
         "With a List of Integer, remove(Integer.valueOf(50)) requests a value match. Passing the int 50 requests index 50.",
       followUp:
@@ -63,7 +63,7 @@ export default {
       title:
         "Two request threads append to the same list. Is pre-sizing enough?",
       answer:
-        "No. They still race on size and writes. Even without growth one add may overwrite the other.",
+        "No. They still race on size and writes. Even without growth one call to add() may overwrite the other.",
       followUp: "How would you merge parallel results?",
       reply:
         "Give each task its own result and combine after joining. If sharing is required, choose synchronization for the whole operation.",
@@ -85,7 +85,7 @@ export default {
       title:
         "How would you return the first ten items without retaining a huge list?",
       answer:
-        "Copy the subList into a new ArrayList. The small view alone can keep the entire parent storage reachable.",
+        "Copy the subList() into a new ArrayList. The small view alone can keep the entire parent storage reachable.",
       followUp: "What if there are only three items?",
       reply: "Use Math.min(10, list.size()) as the exclusive end.",
       scenario: true,
@@ -121,7 +121,20 @@ export default {
     ],
     ["Returns 0", "Zero is neither a stored value nor a valid position here."],
   ],
-  body: `An API reserves space for 100 results. Its first call to set(0, book) crashes. How can a list with space for a hundred books have no position zero? Draw the slots once and the answer becomes obvious.
+  body: `An API creates an ArrayList with room for 100 results. Its first call to \`ids.set(0, 10)\` crashes. How can a list with space for a hundred books have no position zero? Draw the slots once and the answer becomes obvious.
+
+## Why index zero can be out of bounds
+
+An empty theatre has numbered chairs. An attendance register beside the door has no names yet. You can have thirty chairs and still have nobody to call when you ask for the first attendee. An ArrayList keeps these two numbers separately.
+
+~~~unpack
+ArrayList<Integer> ids = new ArrayList<>(3);
+ArrayList|Class|An implementation of List that keeps entries in an array. A position gives quick access to an existing entry.
+<Integer>|Element type|Here we will keep numeric book IDs. Java can convert a literal like 10 to an Integer for the list.
+new ArrayList<>(3)|Constructor call|Reserve space for three references. This call creates no book IDs, so ids.size() is zero.
+~~~
+
+Try \`ids.set(0, 10)\` first. It throws \`IndexOutOfBoundsException\` because replacement requires an existing entry. Use \`ids.add(10)\`, then \`ids.set(0, 20)\`. That works and gives back the old number, 10. Keep an eye on the size in the diagram below.
 
 ## Separate size from capacity
 
@@ -132,7 +145,7 @@ An ArrayList is a small object that keeps a reference to an array. Each occupied
 ~~~slots
 ~~~
 
-> Capacity matlab kitni kursiyan rakhi hain. Size matlab abhi list mein kitni entries hain. Pehli entry banane ke liye add karo.
+> Capacity matlab kitni kursiyan rakhi hain. Size matlab abhi list mein kitni entries hain. Pehli entry banane ke liye \`add()\` karo.
 
 ## Why an occasional slow append is normal
 
@@ -174,23 +187,33 @@ true
 0
 ~~~
 
-After 10 and 30, the insertion shifts 30 one place to the right. The fourth add needs more space. The first remove takes an int, so it removes the element at position 1. The second passes an Integer object and searches for a matching value. The compiler selects which method to call from the argument type.
+The 3 passed to the constructor reserves space. The first print asks how many entries exist, so it shows 0. After appending 10 and 30 we insert 20 at index 1. Java moves 30 one slot to the right. Appending 40 then takes the list beyond its initial capacity.
+
+Now cover the two removal lines and work out what each **argument type** asks Java to do.
+
+| Call | Meaning and return value | Entries left |
+| --- | --- | --- |
+| \`ids.remove(1)\` | The argument is an int. Remove index 1 and return the element 20. | 10, 30, 40 |
+| \`ids.remove(Integer.valueOf(30))\` | The argument is an object. Find the number 30 and return true if it was removed. | 10, 40 |
+| \`ids.clear()\` | Remove all entries. The next size check gives 0. | Empty |
+
+Try \`ids.remove(30)\` in place of the second call. It compiles. Java now searches for position 30 in a list of size 3 and throws \`IndexOutOfBoundsException\`. If you saw that error in a service, inspect the argument’s **declared type** before wondering where the book went.
 
 ## Price the actual workload
 
 | Operation | Work | Why |
 |---|---|---|
-| get or set by valid index | O(1) | Locate one slot |
-| contains or indexOf | O(n) worst case | May compare every entry |
-| add at the front | O(n) | Shift all entries |
-| remove last by index | O(1) | Clear the end slot |
-| remove first by index | O(n) | Shift the remaining entries left |
+| \`ids.get(i)\` or \`ids.set(i, value)\` | O(1) | Locate one slot |
+| ids.contains(value) or ids.indexOf(value) | O(n) worst case | May compare every entry |
+| \`ids.add(0, value)\` | O(n) | Shift all entries |
+| \`ids.remove(ids.size() - 1)\` | O(1) | Clear the end slot |
+| \`ids.remove(0)\` | O(n) | Shift the remaining entries left |
 
-Removing from the front until empty moves roughly n × (n−1) / 2 references. For 10,000 entries that is 49,995,000 moves. Use an ArrayDeque for a queue. For filtering an ArrayList in place, prefer \`removeIf\` over many individual middle removals.
+Removing from the front until empty moves roughly n × (n−1) / 2 references. For 10,000 entries that is 49,995,000 moves. Use an ArrayDeque for a queue. For filtering an ArrayList in place, prefer \`removeIf()\` over many individual middle removals.
 
 ## Debug the first failing line
 
-Insert \`ids.set(0, 10);\` immediately after construction. Run again. Find \`IndexOutOfBoundsException\` and the PageResults line below it. Set a breakpoint there and inspect \`ids.size()\` and the requested index. Zero fails the rule \`0 <= index && index < size\`. Replace set with add, then remove the original first add so you do not introduce a duplicate.
+Insert \`ids.set(0, 10);\` immediately after construction. Run again. Find \`IndexOutOfBoundsException\` and the PageResults line below it. Set a breakpoint there and inspect \`ids.size()\` and the requested index. Zero fails the rule \`0 <= index && index < size\`. Replace \`ids.set(0, 10)\` with \`ids.add(10)\`, then remove the original first \`ids.add(10)\` so you do not introduce a duplicate.
 
-\`ensureCapacity(100)\` would still leave size at zero. If you need to fill positions out of order, start with real entries using \`new ArrayList<>(Collections.nCopies(100, 0))\`. Avoid repeating a single mutable object this way. Every entry would point at that same object.`,
+\`ids.ensureCapacity(100)\` would still leave size at zero. If you need to fill positions out of order, start with real entries using \`new ArrayList<>(Collections.nCopies(100, 0))\`. Avoid repeating a single mutable object this way. Every entry would point at that same object.`,
 };

@@ -27,9 +27,9 @@ export default {
     {
       id: "queue-3",
       section: "Queue & ArrayDeque",
-      title: "Why is a stack based on addLast and pop wrong?",
+      title: "Why is a stack based on addLast() and pop wrong?",
       answer:
-        "pop removes the first item. Pair addLast with removeLast, or use push and pop on the first end.",
+        "pop removes the first item. Pair addLast() with removeLast(), or use push and pop on the first end.",
       followUp: "How can one unit test catch it?",
       reply: "Insert A then B and verify that B leaves first.",
       scenario: true,
@@ -52,6 +52,19 @@ export default {
     ["null", "Two entries are present."],
   ],
   body: `Customers should be served in arrival order. Undo should reverse the most recent edit first. Draw where new work enters and where the next item leaves.
+
+## Choose the end before choosing the method
+
+Customers A and B arrive in order. At a ticket window, A should be served first. In an editor, undo should reverse B first. Both behaviours can be built from a container with two ends, called a deque.
+
+~~~unpack
+String next = work.pollFirst();
+String next|Result|Receive the removed item, or null when this deque has no item to return.
+work|Deque variable|In our ArrayDeque we added A at the back, then B at the back. A is now at the front.
+.pollFirst()|Method call|Remove from the front. To undo the last addition instead, remove from the back with pollLast().
+~~~
+
+If you only need to display who is next, use \`work.peekFirst()\`. Calling \`work.pollFirst()\` to refresh the screen would accidentally serve a customer on every refresh.
 
 ## Name the two ends
 
@@ -87,7 +100,18 @@ B
 null
 ~~~
 
-The first removal serves A. Push inserts urgent at the head, so pop returns it immediately. Peek shows B without consuming it. The following poll consumes B. The final poll finds nothing.
+Draw the front of the queue on the left. Start with \`[A, B]\`.
+
+| Operation | What the caller receives | What remains |
+| --- | --- | --- |
+| \`work.pollFirst()\` | A | B |
+| \`work.push("urgent")\` | No result | urgent, B |
+| \`work.pop()\` | urgent | B |
+| \`work.peek()\` | B | B |
+| \`work.poll()\` | B | Empty |
+| \`work.poll()\` | null | Empty |
+
+B is printed twice but served once. The first call only looked. If you change the final operation to \`work.remove()\`, an empty queue raises \`NoSuchElementException\`. Pick the form that matches whether an empty queue is expected during normal use.
 
 ## Debug an empty queue
 

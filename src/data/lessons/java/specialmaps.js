@@ -53,6 +53,19 @@ export default {
   ],
   body: `Two distinct objects may carry the same text. That is one name for a phone book but two nodes in an object graph. Before changing map implementation, decide what should count as the same key and how long the key should live.
 
+## Same wording, different document
+
+Two people submit identical receipt text. A text index should group both under the word “receipt”. A tool tracking which exact object it has already copied must keep the two objects separate. Java can do both, depending on the map.
+
+~~~unpack
+Map<String, Integer> seen = new IdentityHashMap<>();
+Map<String, Integer>|Interface|The map connects a String key to a number. This declaration alone does not reveal how the keys are compared.
+seen|Variable|A lookup table that can remember the number assigned to each object while copying.
+new IdentityHashMap<>()|Implementation|Use object identity for keys. Two different String objects with equal letters are two different keys here.
+~~~
+
+Try two calls to \`new String("receipt")\`. A regular HashMap sees one equal key when you insert both. The identity map sees two. Two identical String literals may share a single object, which would hide the difference in this experiment.
+
 ## Compare identity with value
 
 HashMap uses equality and hashes. IdentityHashMap compares references with \`==\`. It is useful for tracking visited objects during a graph copy where equal content must not merge separate nodes. It deliberately differs from ordinary Map equality semantics.
@@ -90,7 +103,11 @@ public class KeyRules {
 {NEW=3, SENT=1}
 ~~~
 
-Both names have equal content but new created distinct objects. EnumMap works with a single enum type, using its finite set of constants to index storage. Traversal follows declaration order.
+Trace the same two puts in each table. In \`regular\` the letters match, so the second put replaces an entry and size is 1. In \`identity\` each \`new String(...)\` created a separate object, so the size is 2. This difference is useful when copying an object graph. Two separate objects may have equal content and still deserve separate copies.
+
+The last result comes from a third rule. \`EnumMap\` knows every permitted State key. The enum declares NEW before SENT. Even though we inserted SENT first, iteration follows the declared order and prints NEW first.
+
+Swap the constants in the enum declaration and run again. The counts remain the same while the printed order changes. Avoid using that order as a permanent business identifier.
 
 ## Debug a weak cache that never shrinks
 

@@ -1,3 +1,9 @@
+import Terms, { InlineCode } from "./Terms";
+import { Unpack, Sequence } from "./figures/Walkthrough";
+import SeatClaim from "./figures/SeatClaim";
+import Counter from "./figures/Counter";
+import Waiting from "./figures/Waiting";
+import "../../styles/figures.css";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import Prism from "prismjs";
@@ -13,6 +19,11 @@ function Code({ children }) {
   const lang = children.props.className?.replace("language-", "");
   const text = String(children.props.children ?? "").trimEnd();
   const [status, setStatus] = useState("Copy");
+  if (lang === "unpack") return <Unpack text={text} />;
+  if (lang === "sequence") return <Sequence text={text} />;
+  if (lang === "booking") return <SeatClaim />;
+  if (lang === "counter") return <Counter />;
+  if (lang === "waiting") return <Waiting thread={text === "thread"} />;
   if (lang === "parser") return <ParserTrace />;
   if (lang === "slots") return <Slots />;
   const file =
@@ -83,6 +94,27 @@ function Code({ children }) {
   );
 }
 const components = {
+  p: ({ children }) => (
+    <p>
+      <Terms>{children}</Terms>
+    </p>
+  ),
+  li: ({ children }) => (
+    <li>
+      <Terms>{children}</Terms>
+    </li>
+  ),
+  td: ({ children }) => (
+    <td>
+      <Terms>{children}</Terms>
+    </td>
+  ),
+  strong: ({ children }) => (
+    <strong>
+      <Terms>{children}</Terms>
+    </strong>
+  ),
+  code: InlineCode,
   pre: Code,
   table: ({ children }) => (
     <div className="table-scroll">

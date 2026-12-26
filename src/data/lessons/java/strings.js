@@ -69,23 +69,36 @@ export default {
       section: "Strings & equality",
       title: "How do you compare two arrays by content?",
       answer:
-        "Arrays.equals compares the elements of a one-dimensional array. Ordinary array equals checks identity.",
+        "Arrays.equals(a, b) checks corresponding elements in a one-dimensional array. Calling a.equals(b) directly on an array asks whether both variables point to the very same array.",
       followUp: "What about nested arrays?",
       reply:
-        "Use Arrays.deepEquals for nested object arrays. Records containing arrays need care if content equality is intended.",
+        "Use Arrays.deepEquals() for nested object arrays. Records containing arrays need care if content equality is intended.",
     },
     {
       id: "strings-5",
       section: "Strings & equality",
       title: "How do you compare possibly null references safely?",
       answer:
-        "Objects.equals(a,b) handles both-null and one-null cases before using equals.",
+        "Objects.equals(a,b) handles both-null and one-null cases before calling equals().",
       followUp: "How is empty text different from missing text?",
       reply:
         "An empty string is an actual object containing zero characters. Null represents the absence of a reference.",
     },
   ],
   body: `A login test succeeds with a hard-coded role but fails with the same letters read from a form. If the characters match, what else could the program be comparing?
+
+## Read the two comparisons aloud
+
+The security desk has two badges printed with the word ADMIN. “Are these the very same badge?” and “Do these badges have the same word?” are different questions. For Java objects, \`==\` asks the first question. String content is usually the second.
+
+~~~unpack
+boolean allowed = "ADMIN".equals(role);
+boolean allowed|Result|Save true or false. Here we are only checking the role text.
+"ADMIN"|String literal|This known text is an object. Java lets us call a method directly on it.
+.equals(role)|Method call|Compare the characters in order, including capitals and spaces. A null role gives false because the method runs on the literal.
+~~~
+
+Try a role of \`"ADMIN "\` with a trailing space. Even \`equals()\` returns false. When debugging data from a file, print delimiters around the value, for example \`"[" + role + "]"\`. Now the invisible space shows up before the closing bracket.
 
 ## Two questions about one string
 
@@ -98,7 +111,7 @@ System.out.println(a == c);
 System.out.println(a.equals(c));
 ~~~
 
-The output is true, false, true. \`==\` on references asks whether two variables point to the very same object. The first two expressions are compile-time constants. Java shares the literal through a string pool. The explicit constructor requests a distinct object. String’s \`equals\` compares the character sequence.
+The output is true, false, true. \`==\` on references asks whether two variables point to the very same object. The first two expressions are compile-time constants. Java shares the literal through a string pool. The explicit constructor requests a distinct object. String’s \`equals()\` compares the character sequence.
 
 An object you define inherits identity-based equality from Object unless you provide another policy. A \`Book\` identified by a permanent catalog ID might use that ID for equality. A pair of coordinates might use both numbers. Decide what “same” means before writing any code.
 
@@ -156,5 +169,9 @@ true
 true
 ~~~
 
-Intern returns the canonical pooled reference for this text. Comparing content with equals works without interning input. Never use a client-supplied role string alone as authorization.`,
+\`new String("ADMIN")\` creates a distinct object. The literal refers to the shared version, so \`role == "ADMIN"\` gives false. The two objects still hold the same five letters. That makes \`"ADMIN".equals(role)\` true.
+
+The last line asks \`role.intern()\` for the shared representative of that text. The literal already uses it, so that reference comparison gives true. This does not change \`role\`. Print \`role == "ADMIN"\` once more and you still get false.
+
+If a login check works for a literal and fails for a database value, compare characters. You do not need to put every incoming username into the string pool. Never grant privileges based only on role text sent by a browser.`,
 };

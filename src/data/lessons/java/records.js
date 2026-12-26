@@ -57,6 +57,19 @@ export default {
   ],
   body: `A payment method returns a boolean, a receipt and an error. Can it return true with no receipt? Represent each outcome with the data it actually needs.
 
+## Make an impossible payment hard to describe
+
+A result with three fields could say success is true, the receipt is missing and the reason is “declined”. Which field should the screen believe? Start by spelling out each legal answer separately.
+
+~~~unpack
+record Declined(String reason) implements Outcome {}
+record|Declaration|Ask Java to define a compact data class with a constructor, value comparisons and accessors for its components.
+Declined(String reason)|Name and data|A declined payment carries a reason. Read it by calling reason() on that result.
+implements Outcome|Shared interface|Both Declined and Paid can be returned wherever the code expects an Outcome.
+~~~
+
+Now \`new Declined("Insufficient funds")\` has no success flag that could contradict the reason. A \`Paid\` record can require a valid receipt in its constructor. Records still allow null references unless you check them, so the validation line matters.
+
 ## Define the permitted alternatives
 
 A sealed interface limits direct implementations. A record describes a value using named components. The compiler supplies private final component fields, accessors, a canonical constructor and standard equality, hashing and text methods unless eligible methods are supplied explicitly.
@@ -96,7 +109,11 @@ Insufficient funds
 true
 ~~~
 
-The first construction trims the receipt. The compact constructor normalizes both records in the equality check so the values agree. The failure only carries its reason.
+The first constructor receives \`" R7 "\`. It checks for missing text and strips the outer spaces before the receipt is stored. \`describe()\` matches the Paid type, names the result \`p\` and returns \`p.receipt()\`. That is why the first line has no padding.
+
+The next value is a Declined. Its branch reads \`d.reason()\`, so the customer sees “Insufficient funds”. There is no receipt field to accidentally print on that branch.
+
+The final comparison creates two different objects. Their constructors normalize the input to the same R7. The record’s generated \`equals()\` compares the stored component values, so the answer is true. Compare them with \`==\` instead and the answer becomes false.
 
 > Record ke andar List final hai. Uske elements immutable hain ya nahi, ye alag se verify karna hai.
 

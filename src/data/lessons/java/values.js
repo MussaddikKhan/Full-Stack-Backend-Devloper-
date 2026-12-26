@@ -61,15 +61,28 @@ export default {
   ],
   body: `A wallet has ₹500. Someone asks to spend ₹600. The subtraction works perfectly and produces a result the business cannot accept. Let’s teach the program which inputs are allowed.
 
+## Find the last amount that should work
+
+You have ₹500 and the rule says you can spend the whole balance. What should happen for ₹499, ₹500 and ₹501? Working this out first catches a mistake that looks tiny in code and matters a lot to the customer.
+
+~~~unpack
+if (charge <= 0 || charge > balance) throw new IllegalArgumentException();
+charge <= 0|First condition|Reject a payment of zero or less. Subtracting a negative charge would actually add money.
+charge > balance|Second condition|Reject anything bigger than the balance. Equality is allowed, which is why there is no equals sign here.
+throw|Keyword|Stop this path and report the invalid request. The subtraction below this line will be skipped.
+~~~
+
+The two vertical bars mean **or**. If either check is true, the charge is refused. Try changing \`>\` to \`>=\`. The ₹499 and ₹501 cases still behave correctly. Only the customer trying to spend exactly ₹500 catches your mistake. That is why engineers test both sides of a boundary and the boundary itself.
+
 ## Pick a representation
 
 A variable is a name for a value of a particular type. \`int\` and \`long\` hold signed whole numbers. \`boolean\` has two values, true and false. A \`double\` approximates real numbers in binary. Some decimal fractions, including 0.1, have no exact finite binary representation.
 
-Represent ₹12.50 as 1,250 paise. Then a balance and a charge are both integers measured in the same units. A \`long\` gives more headroom than an \`int\`. It still has limits. For an addition that must never wrap, consider \`Math.addExact\` and decide how the application should handle a rejected operation.
+Represent ₹12.50 as 1,250 paise. Then a balance and a charge are both integers measured in the same units. A \`long\` gives more headroom than an \`int\`. It still has limits. For an addition that must never wrap, consider \`Math.addExact()\` and decide how the application should handle a rejected operation.
 
 ## Write one business rule
 
-A method names a calculation. The values inside its parentheses are inputs. A return statement sends a result to the caller and ends this call. Put this method inside a class, outside \`main\`.
+A method names a calculation. The values inside its parentheses are inputs. A return statement sends a result to the caller and ends this call. Put this method inside a class, outside \`main()\`.
 
 ~~~java
 static long remaining(long balance, long charge) {
@@ -150,5 +163,14 @@ Invalid charge
 Invalid charge
 ~~~
 
-Change \`charge > balance\` to \`charge >= balance\`. Only the third result changes. A test for one below, exactly on, and one above the boundary catches mistakes that a normal purchase can miss.`,
+Read each output line as a **separate customer starting with 500**. The loop calls \`remaining(500, charge)\` each time. It never carries the previous answer into the next account.
+
+| Charge | Decision | Result |
+| --- | --- | --- |
+| 0 | First check fails the payment | Invalid charge |
+| 499 | Both conditions are false. Subtract 499 | 1 |
+| 500 | Equality is allowed. Subtract 500 | 0 |
+| 501 | The charge exceeds the available balance | Invalid charge |
+
+The \`catch\` is inside the loop. That explains why a rejected first payment does not prevent the other three tests. Move the whole loop inside a single \`try\` and put the catch after it. The first exception now leaves the loop altogether. You have changed the behaviour without touching the payment rule.`,
 };

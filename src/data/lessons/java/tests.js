@@ -32,7 +32,7 @@ export default {
       title: "Why explicitly throw AssertionError here?",
       answer:
         "A Java assert statement can be disabled unless the JVM starts with -ea. The explicit throw always executes on failure.",
-      followUp: "Does JUnit assertEquals need -ea?",
+      followUp: "Does JUnit assertEquals() need -ea?",
       reply: "No. JUnit checks are ordinary library calls.",
     },
     {
@@ -65,6 +65,19 @@ export default {
     ["Exactly the balance", "Only the wrong condition rejects equality."],
   ],
   body: `A customer paid the exact balance and was wrongly declined. Fixing the comparison is easy. Protecting it against the next refactor requires a small example that would fail on the old code.
+
+## Write down the promise before the fix
+
+A customer with ₹500 tries to pay exactly ₹500. Support says “declined”. Run the smallest version of the calculation, without a checkout screen or a bank. If the rule allows the last rupee to be spent, the result must be zero.
+
+~~~unpack
+check(debit(500, 500), 0);
+check|Test helper|A method we write in this program. It reports a problem if the actual result differs from the expected result.
+debit(500, 500)|Action|Java evaluates this inner call first. Give it a balance of 500 and a charge of 500.
+0|Expected result|The answer worked out independently, before running the program. Paying the exact balance should leave nothing.
+~~~
+
+After fixing the comparison, deliberately change it back once. If this test still passes, it never protected the bug. Add a ₹501 case as well. A fix that accepts every payment would pass the exact-balance test and still allow an overdraft.
 
 ## Separate setup, action and observation
 
@@ -104,7 +117,11 @@ Declined
 3 checks passed
 ~~~
 
-Change the greater-than comparison to greater-than-or-equal. The second call fails. Restore the original condition. Now remove the upper bound entirely. The last check throws AssertionError because an invalid charge succeeded. Both mutations prove the tests can detect real mistakes.
+The word “Declined” is the **expected** result of test three. The first two checks return quietly because 1 and 0 match their expected values.
+
+A charge of 501 should throw. If it does, control goes straight to \`catch\` and we print the decline message. Suppose someone removes the upper limit tomorrow. The debit would return normally. Java would then run the next line and throw \`AssertionError("Expected decline")\`. The catch handles only IllegalArgumentException, so it cannot hide that test failure.
+
+Run that change once, then restore the validation. Seeing the test fail for the exact bug it should catch tells you that the test is doing real work.
 
 > Test tab useful hai jab purane galat code par fail ho aur fix ke baad pass ho. Ek baar jaan-boojh kar galat comparison laga ke verify karo.
 

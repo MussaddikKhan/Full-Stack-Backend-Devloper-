@@ -34,7 +34,7 @@ export default {
         "It reads, adds and writes. Two readers may obtain the same old count and overwrite each other’s increments.",
       followUp: "Would AtomicInteger help?",
       reply:
-        "incrementAndGet makes this single increment atomic. It does not turn a multi-field business update into one atomic operation.",
+        "incrementAndGet() makes this single increment atomic. It does not turn a multi-field business update into one atomic operation.",
     },
     {
       id: "races-3",
@@ -92,6 +92,19 @@ boolean borrow() {
 ~~~
 
 One legal ordering lets both calls read 1 before either changes the field. Each computes zero and returns true. There is no negative number to alert us. The business invariant is **successful loans cannot exceed available copies**. Test both the replies and the final state.
+
+## Catch a race without relying on luck
+
+You could run this bug a thousand times and see it once. Instead, make both students finish reading before either is allowed to write. In the runnable example we count **sales made** starting at zero. Two sales should bring that number to two.
+
+~~~unpack
+var gate = new CyclicBarrier(2);
+gate|Shared variable|Both workers must arrive at this very same meeting point.
+CyclicBarrier|Class|A coordination tool that holds the arrivals until enough participants have called await(). The group can then continue.
+2|Participant count|The first worker waits. When the second arrives, both have already copied the starting value.
+~~~
+
+Each worker has written down 0. One adds 1 and stores 1. The other adds 1 to its own old 0 and also stores 1. We lost an update. Making the ending predictable lets us compare a fix against exactly the same order of events.
 
 ## Atomicity and visibility
 
@@ -168,5 +181,9 @@ public class LostUpdate {
 2
 ~~~
 
-Volatile made the individual reads and writes visible. It could not stop both readers using the same earlier value. The atomic operation makes each increment indivisible. Never put this two-party barrier inside a mutually exclusive block. The first worker would wait while denying the other entry.`,
+The two results measure the same two sales. On the first path both workers copied \`sold\` while it was 0. The barrier releases them only after both reads. Each writes \`0 + 1\`. Whichever one writes last leaves the field at 1. Even a \`volatile\` field permits that sequence.
+
+The second path uses \`safe.incrementAndGet()\` on an AtomicInteger. One operation changes 0 to 1 and the other changes 1 to 2. \`a.join()\` and \`b.join()\` keep the print statements from running until both tasks have finished.
+
+There is a subtle danger when fixing the first path. If you hold a shared lock while waiting at the two-person barrier, the first thread can keep the other outside forever. Arrange the test so both workers can reach the meeting point before either takes the lock.`,
 };

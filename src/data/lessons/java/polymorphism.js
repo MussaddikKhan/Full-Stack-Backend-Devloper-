@@ -60,6 +60,19 @@ export default {
   ],
   body: `A wallet charges a flat fee for one transfer type and a percentage for another. Tomorrow the business may introduce a festival discount. Where should that change go?
 
+## Two ways to charge for one transfer
+
+Start with ₹1,000. A flat charge of ₹20 makes ₹1,020. A one percent charge makes ₹1,010. Most of the work is identical. Only the answer to “what is the fee?” varies. Give that question a name and let each policy answer it.
+
+~~~unpack
+FeePolicy policy = new Flat();
+FeePolicy|Interface|A promise about which operation a fee calculator supports. The caller can ask for a fee through this type.
+policy|Variable|The checkout uses this name. It does not have to know the calculator’s formula.
+new Flat()|Implementation|Create a specific calculator. Its method supplies the flat fee when the checkout asks.
+~~~
+
+Now replace the right side with \`new Percent()\`. The call to \`total(1000, policy)\` stays the same, but the object receiving the fee request changes. **Polymorphism** is the ability to send the same request through a common type and get the behaviour of the actual object.
+
 ## Start with two examples
 
 For 1,000 paise a flat fee of 20 produces 20, while one percent produces 10. We can name the common question “what is the fee?” without deciding how every fee is calculated.
@@ -134,5 +147,7 @@ public class Checkout {
 1010
 ~~~
 
-Try 99. Integer division makes the percentage fee zero. Before changing it, ask whether fractions of the smallest currency unit should round up, down or to the nearest unit. The type system cannot choose a business policy.`,
+For the first pass through the loop, \`p\` refers to Flat. Inside \`total()\`, \`policy.fee(1000)\` returns 20. Adding that to 1,000 gives 1,020. For the next pass the **same line** calls Percent’s implementation, so the fee is 1,000 / 100 and the total is 1,010.
+
+Try \`total(99, new Percent())\`. The formula divides whole numbers, so 99 / 100 gives 0. The bill is still 99. A customer paying 100 gets a bill of 101. Before changing the formula, agree on the smallest money unit and the rounding rule. Test 99, 100 and 101 against that rule.`,
 };

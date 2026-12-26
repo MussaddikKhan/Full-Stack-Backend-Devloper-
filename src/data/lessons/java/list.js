@@ -8,7 +8,7 @@ export default {
     {
       id: "list-1",
       section: "List",
-      title: "Does a List always support add?",
+      title: "Does every List support items.add(value)?",
       answer:
         "Mutation is optional. The interface describes the operation but a particular implementation can reject it.",
       followUp: "How should a library communicate this?",
@@ -66,6 +66,23 @@ export default {
   ],
   body: `A borrower visits Java, then SQL, then Java again. The next screen must show all three visits in that order. Even before choosing storage, you know two rules. Position matters and repeats are real events.
 
+## Put back the missing visit
+
+The history already contains \`[Java, Java]\`. A late event tells us the student opened SQL between those visits. If we replace the second Java, we will erase a real visit. We need to insert one.
+
+~~~unpack
+visits.add(1, "SQL");
+visits|List variable|This object holds our history in order. The first Java is at index 0 and the second is at index 1.
+.add|Method|The two-argument version inserts an entry and moves later entries one position to the right.
+1, "SQL"|Arguments|Put the text SQL at index 1, which is the second position. The old second visit will now be third.
+~~~
+
+~~~sequence
+Start|Java, Java|The list has size 2. There are two separate visits even though both names match.
+Insert|Java, SQL, Java|visits.add(1, "SQL") makes room for an extra entry. Size becomes 3.
+Correct|Java, JPA, Java|visits.set(1, "JPA") returns the previous title SQL. Size stays 3 because we corrected an existing entry.
+~~~
+
 ## Read the declaration from left to right
 
 In \`List<String> visits = new ArrayList<>();\`, the left side says which operations your code can ask for. The angle brackets say each entry is a String. The right side creates the object that actually stores entries. The diamond \`<>\` asks the compiler to infer String.
@@ -105,9 +122,19 @@ true
 [JPA, Java]
 ~~~
 
-The insertion makes room. The replacement returns SQL and keeps the length at three. The search starts from opposite ends. Finally removing a value finds the first matching Java and returns a boolean. Removing an index would have returned the old element.
+Trace the index positions as the program runs. An index starts at zero. A method may return a value even when its main job is changing the list.
 
-> add beech mein jagah banata hai. set purani jagah ki value badalta hai. Isliye add ke baad size badhta hai aur set ke baad wahi rehta hai.
+| Call | Return value | List afterwards |
+| --- | --- | --- |
+| \`visits.add(1, "SQL")\` | No value | Java, SQL, Java |
+| \`visits.set(1, "JPA")\` | SQL, the replaced entry | Java, JPA, Java |
+| \`visits.indexOf("Java")\` | 0 | Unchanged |
+| \`visits.lastIndexOf("Java")\` | 2 | Unchanged |
+| \`visits.remove("Java")\` | true | JPA, Java |
+
+Why is Java still in the final line? \`remove(Object)\` stops after the first matching entry. To remove every Java visit, use \`visits.removeIf("Java"::equals)\` on a list that supports removal. To find a missing title, check for an index of −1 before trying to read it.
+
+> \`add()\` beech mein jagah banata hai. \`set()\` purani jagah ki value badalta hai. Isliye \`add()\` ke baad size badhta hai aur \`set()\` ke baad wahi rehta hai.
 
 ## Choose a list you can actually change
 
@@ -119,11 +146,11 @@ The insertion makes room. The replacement returns SQL and keeps the length at th
 | Collections.unmodifiableList(source) | No | No | Yes |
 | List.copyOf(source) | No | No | Separate snapshot of slots |
 
-Both \`List.of\` and \`List.copyOf\` reject null entries. The snapshot still points at the same element objects. If those are mutable, changing a book title through another reference can still change what a reader sees.
+Both \`List.of()\` and \`List.copyOf()\` reject null entries. The snapshot still points at the same element objects. If those are mutable, changing a book title through another reference can still change what a reader sees.
 
 ## Debug an unsupported operation
 
-Replace the first line with \`List<String> visits = Arrays.asList("Java");\`. The very next add throws \`UnsupportedOperationException\`. Read the first line of your own code in the trace. Inspect \`visits.getClass().getName()\`. You may see \`java.util.Arrays$ArrayList\`, an internal fixed-size view.
+Replace the first line with \`List<String> visits = Arrays.asList("Java");\`. The next \`visits.add("Java")\` throws \`UnsupportedOperationException\`. Read the first line of your own code in the trace. Inspect \`visits.getClass().getName()\`. You may see \`java.util.Arrays$ArrayList\`, an internal fixed-size view.
 
 Copy it into \`new ArrayList<>(visits)\` if the contract requires growth. If the caller expects the original array to change, return the new list explicitly and update that caller. A local reassignment cannot replace their variable.`,
 };

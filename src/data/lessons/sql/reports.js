@@ -30,6 +30,18 @@ export default {
   ],
   body: `Management wants an employee’s salary and their position within the department. GROUP BY department produces one summary per department. That would lose the individual employee rows we still need. A window function calculates across related rows while keeping each row.
 
+## Rank a team with a tie
+
+The practice data puts Sara and Joe at 100, Anu at 90 and Ben at 50 in the Java department. Suppose two people sharing the highest salary should both see rank one. What number should Anu get? Your answer chooses the ranking function.
+
+~~~sequence
+Highest|100, 100|Both employees have the same salary. DENSE_RANK() and RANK() give each rank 1 when ordered by salary alone.
+Next|90|DENSE_RANK() gives Anu 2 because this is the second distinct salary. RANK() gives 3 because two people are ahead.
+Last|50|Ben gets dense rank 3 or ordinary rank 4. All four employees are still present in the result.
+~~~
+
+If you add the employee ID to the ranking order, 100 with ID 1 and 100 with ID 2 stop being ties. To keep equal salaries tied while making the display predictable, sort by ID in the final output order instead.
+
 ## Read the window out loud
 
 ~~~sql
@@ -70,13 +82,29 @@ SELECT * FROM ranked WHERE pay_rank <= 2;
 
 The sample dataset returns employees 1, 2 and 3. Two ranks produced three people. The question “how many rows should I expect?” is part of the solution.
 
-## Trace a running balance
+## Follow one wallet through two transactions
 
-For each wallet, sum signed amounts from the beginning through the current row. Use \`ORDER BY posted_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\` inside the window. The ID gives equal timestamps a stable order. A credit of 100 and a debit of 20 yield balances 100 then 80.
+The practice ledger has two entries with the same timestamp. Wallet 1 receives 100 and spends 20. A summary can tell us that 80 is left. A bank statement must also show the balance **after the first entry**.
 
-Filtering to today before calculating the window removes yesterday’s history. If the question asks for the real balance at each transaction today, calculate with opening history and filter afterwards, or supply a verified opening balance.
+~~~sql
+SELECT id, wallet_id, amount,
+       SUM(amount) OVER (
+         PARTITION BY wallet_id
+         ORDER BY posted_at, id
+         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS balance
+FROM ledger
+ORDER BY wallet_id, posted_at, id;
+~~~
 
-> Group by mein rows combine ho jaati hain. Window function mein har employee apni row pe rehta hai, bas ek naya calculated column milta hai.
+Read the window from top to bottom. \`PARTITION BY\` starts a separate calculation for each wallet. The time and ID order the entries, including ties. The frame beginning at \`UNBOUNDED PRECEDING\` means “start at the first row of this wallet”. The other end is the row currently being displayed.
 
-Try LAG on daily sales. If Tuesday has no row, Wednesday compares with Monday. Build a calendar first when “previous day” literally means yesterday.`,
+| ID | Amount | Included so far | Balance |
+| --- | --- | --- | --- |
+| 1 | 100 | 100 | 100 |
+| 2 | −20 | 100 − 20 | 80 |
+
+If you filter out yesterday’s credit before computing today’s balance, the result could wrongly show −20. Calculate the running balances first and filter the displayed dates in an outer query, or supply a verified opening balance.
+
+The same ordering issue affects \`LAG()\`. It reads the preceding row. If Tuesday has no row, Wednesday compares with Monday. Fill the calendar first when you really mean the previous day.`,
 };

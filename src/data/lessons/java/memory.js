@@ -10,7 +10,7 @@ export default {
       section: "JVM memory & GC",
       title: "How can I estimate occupied heap from Java code?",
       answer:
-        "Runtime.getRuntime().totalMemory() minus freeMemory() estimates occupied committed heap. maxMemory gives a heap limit estimate.",
+        "Runtime.getRuntime().totalMemory() minus freeMemory() estimates occupied committed heap. maxMemory() gives a heap limit estimate.",
       followUp: "Is this the whole process footprint?",
       reply:
         "No. Native buffers, thread stacks, metaspace and code cache also consume memory.",
@@ -70,6 +70,23 @@ export default {
     },
   ],
   body: `A library API handles the same number of requests every hour, yet its memory usage keeps climbing. Restarting fixes it for a while. To find the cause, separate the objects you still need from the objects your program accidentally keeps alive.
+
+## Why the method ended but the data stayed
+
+A request fetches a book cover. Its method finishes and the next request begins. You might expect the cover to disappear from memory. But suppose the method also put it in a shared cache, a table of results kept for reuse.
+
+~~~unpack
+cache.put(i, new byte[1024]);
+cache.put|Method|Save a key and a value in a table that other calls can still reach.
+i|Key|A different ID for each item. Reusing the same key would replace that entry instead of adding a new one.
+new byte[1024]|Allocation|Create an array with 1,024 bytes of data, plus the JVM’s own information about the array.
+~~~
+
+~~~sequence
+Method runs|Two paths|A local variable and a long-lived cache can both refer to the same array.
+Method ends|One path|The local variable goes away. The cache still points to the array, so Java must keep it alive.
+Entry removed|No path|If there are no other live references, the collector may reclaim the array later. Removal does not schedule an immediate collection.
+~~~
 
 ## Frames and shared objects
 
@@ -138,5 +155,9 @@ public class CacheRetention {
 10
 ~~~
 
-Removing keys releases this map’s paths to 90 byte arrays. It does not force immediate collection or guarantee a drop in operating-system memory. If another owner retains those arrays they are still live.`,
+The first loop inserts keys 0 through 99. That makes 100 entries. \`cache.keySet()\` exposes the map’s own keys. Calling \`removeIf(id -> id < 90)\` on that view deletes the corresponding entries from the map. Keys 90 through 99 survive, so the final size is 10.
+
+We can now account for ten arrays, or 10,240 bytes of payload, through the cache. If nothing else refers to the other 90 arrays, Java may reclaim them. There are two separate delays. The collector chooses when to run, and the JVM can keep freed space for future allocations.
+
+A dashboard that still shows the same process memory immediately after cleanup does not prove the objects are still alive. Check what remains reachable after comparable collections.`,
 };

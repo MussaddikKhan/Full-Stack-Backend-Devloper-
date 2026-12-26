@@ -65,6 +65,25 @@ export default {
   ],
   body: `An endpoint spends 5 ms calculating a result and 200 ms waiting for another service. Extra CPU cores help little during the wait. The question is how many waiting requests can be supported without consuming too many operating-system threads.
 
+## Which part is expensive?
+
+A request spends 5 milliseconds computing and 200 milliseconds waiting for another service. With hundreds of requests, keeping a separate operating-system thread occupied for each wait can cost memory. Java 21 virtual threads can let many waiting tasks share fewer operating-system threads.
+
+~~~unpack
+var permits = new Semaphore(1);
+permits|Shared variable|All callers must ask this same object for permission to use the downstream service.
+Semaphore|Class|A counter of available permissions. acquire() takes one or waits, and release() returns one.
+1|Limit|Only one caller should enter the protected operation at a time, however many tasks are ready to run.
+~~~
+
+~~~sequence
+Request A|Takes permit|A begins the service call. The permit count drops from one to zero.
+Request B|Waits|B cannot enter the service yet. A virtual thread can often give its underlying worker back while waiting.
+A finishes|B enters|A returns the permit in a finally block. B can now take it. The service limit stayed the same.
+~~~
+
+The downloadable program uses a regular pool so you can test the limit on JDK 17. On JDK 21 you can change the executor and observe that the same limit still holds.
+
 ## Identify the scarce resource
 
 A platform thread normally occupies an operating-system thread. The JVM schedules many virtual threads onto a smaller number of platform threads called carriers. During many supported blocking operations a virtual thread can unmount so its carrier can run other work.
@@ -106,7 +125,11 @@ public class WorkerBudget {
 1
 ~~~
 
-Two tasks can start but only one can enter the protected region at once. The calculation stands in for a call. Both tasks finish and the single permit is returned. This verifies the resource limit protocol and the result, not a speed improvement.
+Both tasks can be submitted immediately. The first successful \`permits.acquire()\` takes the only permit. The other caller must wait until \`finally\` releases it. The program prints the sum of 1 × 10 and 2 × 10. Either task can enter first and the answer will still be 30.
+
+Each \`get()\` waits for the corresponding task to finish. By the time we print \`permits.availablePermits()\` both releases have run, so the last line is 1. This is a cleanup check. The two result lines alone do not tell us which task ran first or how much time was spent waiting.
+
+To observe the limit directly, log the task ID immediately after acquisition and again just before release. Each entry should be followed by that same task’s exit before the next entry appears. Keep this check when switching executors.
 
 > Thread sasta ho gaya, database connection nahi. Limit us resource par lagao jiska stock kam hai.
 

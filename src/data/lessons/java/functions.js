@@ -39,7 +39,7 @@ export default {
     {
       id: "functions-3",
       section: "Method references",
-      title: "How do compose and andThen differ?",
+      title: "How do compose and andThen() differ?",
       answer:
         "For functions f and g, f.andThen(g) runs f first. f.compose(g) runs g first.",
       followUp: "How can I verify the difference?",
@@ -64,11 +64,28 @@ export default {
     ["A new String on every call", "No constructor was referenced."],
     ["A static length method", "String.length is an instance method."],
   ],
-  body: `You see String double-colon length and know the word “method reference”, but where does the input string come from? Expand it into a lambda, then write the abstract method that receives it.
+  body: `You can measure a word with \`"Java".length()\`. Now we write \`String::length\`, with no word in sight. How will Java know what to measure? Follow the moment the function is called.
+
+## Where did the word Java come from?
+
+A method reference tells Java **which action** to use. A later call supplies the input. Here the action is measuring the length of some text.
+
+~~~unpack
+ToIntFunction<String> length = String::length;
+ToIntFunction<String>|Interface|Accept a String and return a primitive int. Its one required method is applyAsInt().
+length|Variable|The name we give our function. It can be used with many different strings.
+String::length|Method reference|For the String supplied later, call its length() method. The equivalent lambda is text -> text.length().
+~~~
+
+~~~sequence
+Call|“Java”|length.applyAsInt("Java") passes this particular String into the function.
+Expand|text.length()|The parameter text now refers to "Java". Running the method asks that String for its length.
+Return|4|The function returns an int. Pass "SQL" to the same function and the answer changes to 3.
+~~~
 
 ## Follow the target type
 
-\`Function<String, Integer>\` has an apply method taking a String and returning Integer. \`String::length\` becomes \`s -> s.length()\`. The String is supplied when apply runs. \`System.out::println\` instead already has its receiver, the PrintStream held by System.out.
+\`Function<String, Integer>\` has an \`apply()\` method taking a String and returning Integer. \`String::length\` becomes \`s -> s.length()\`. The String is supplied when \`apply()\` runs. \`System.out::println\` instead already has its receiver, the PrintStream held by System.out.
 
 A lambda needs a target functional interface. A single abstract operation provides its parameter and result types. Default and static methods can coexist. The FunctionalInterface annotation is optional but catches accidental introduction of a second unrelated abstract operation.
 
@@ -99,7 +116,15 @@ public class RuleChain {
 Java
 ~~~
 
-The constructor reference creates one new list when get runs. Java passes both tests. Empty text fails the first, and Spring exceeds four characters. The primitive specialization ToIntFunction returns an int without boxing it into Integer.
+The call \`create.get()\` runs the constructor referenced by \`ArrayList::new\`. We now have one empty destination. Follow each of the three inputs through \`present.and(shortName).test(name)\`.
+
+| Raw text | After cleaning | What the two tests do |
+| --- | --- | --- |
+| \`" Java "\` | Java | Present and exactly four letters, so keep it |
+| \`""\` | Empty | The first test fails. Java skips the length test |
+| \`"Spring"\` | Spring | Present but six letters, so reject it |
+
+Only Java reaches the final print. Try removing \`clean.apply(...)\` and testing the raw text. Java now looks six characters long because spaces count too. The method reference still works. We gave it the wrong version of the input.
 
 > Method reference ko pehle lambda mein khol ke likho. Ab dekhna aasaan hoga ki input kahan se aaya aur kis object par method chala.
 
@@ -107,5 +132,5 @@ The constructor reference creates one new list when get runs. Java passes both t
 
 Try \`var f = String::length;\`. The compiler lacks the target signature needed to type the reference. Restore \`ToIntFunction<String> f = String::length;\`. For an overloaded reference, first spell the lambda with explicit parameter types. That often reveals which overload you wanted.
 
-A normal loop controls where to break or continue. With internal iteration the library controls traversal and invokes your function. Returning from a forEach lambda only returns from that invocation. Use a loop or a short-circuit terminal operation when you need to stop.`,
+A normal loop controls where to break or continue. With internal iteration the library controls traversal and invokes your function. Returning from a forEach() lambda only returns from that invocation. Use a loop or a short-circuit terminal operation when you need to stop.`,
 };

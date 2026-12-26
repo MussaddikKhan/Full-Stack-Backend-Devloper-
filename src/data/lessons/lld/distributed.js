@@ -30,6 +30,18 @@ export default {
   ],
   body: `A transfer inside one database can debit and credit in a single transaction. Now imagine a separate provider owns the destination wallet. A local rollback cannot travel through the network and undo its committed credit. The problem has changed even if the API still looks identical.
 
+## How a refund can accidentally create money
+
+Asha sends ₹100 to another wallet. Her service debits ₹100. The other provider credits ₹100 and loses its connection before replying. If we immediately put ₹100 back into Asha’s account, both people have it.
+
+~~~sequence
+Local database|−₹100|Save the debit and a durable instruction to send transfer 42 together. The transfer is still pending.
+Provider|+₹100|The provider credits the destination. The reply is lost. Locally, the result is still unknown.
+Reconcile|Complete 42|Check the provider’s record for transfer 42. A confirmed credit means finish locally. Repeating the credit or refunding now would be wrong.
+~~~
+
+“Pending” describes what this service knows. It is a real state that the customer can see while the service checks again. For a confirmed permanent rejection, a separate compensating credit can undo the debit and leave an audit trail.
+
 ## Choose a simple starting point
 
 If the same team changes both balances together and the workload fits one database, start with separate application modules and a single transaction. A microservice boundary buys independent deployment, ownership or scaling at the cost of more failure modes. Name the constraint that makes that cost worthwhile.
@@ -53,11 +65,17 @@ Use an **outbox**. The reservation and intended event are two local database wri
 
 A saga coordinates several local steps with explicit recovery. Releasing a confirmed failed reservation is a compensating step. It needs its own ID, permission checks, audit record and retry policy. If the credit succeeded and the response was lost, compensation without investigation can create money. Preserve pending status and query the destination using the original transfer ID.
 
-## Explain operations and testing
+## Test the crash between two successful steps
 
-Track how long transfers remain pending, the oldest unpublished message and the number of repeated deliveries. Test crashes on both sides of each boundary. Block a response after the destination commits. Check that replaying an event does not apply the credit twice, and that the final ledger balances.
+Take transfer 42 and stop one component at a time in a controlled test. Decide what evidence should remain before you restart it.
 
-> Distributed system mein “mujhe pata nahi payment hua ya nahi” bhi ek valid state hai. Use pending rakhna aur verify karna zaroori hai.
+| Failure point | Evidence that survives | Recovery |
+| --- | --- | --- |
+| After local commit, before sending | Debit and unsent instruction | Publish the stored instruction |
+| After the destination credits, before its reply | One credit under transfer 42 | Look up or safely repeat the same ID under the provider’s contract |
+| After the result is stored, before the phone hears | Final transfer status | Return the saved receipt on a status lookup |
 
-An interviewer may ask about user experience. Show a pending receipt with a status lookup instead of an endless spinner or a button creating a new transfer.`,
+Read both ledgers afterwards. One debit of ₹100 and one credit of ₹100 should describe this transfer. Check the entry IDs as well as the totals. Two duplicate debits and two duplicate credits would also balance.
+
+In production, track how long the oldest pending transfer has waited, how many instructions remain unsent and how often duplicates arrive. Give the customer a pending receipt with a status lookup. If a provider cannot confirm an uncertain result safely, send it for investigation before moving money again.`,
 };

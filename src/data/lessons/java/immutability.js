@@ -70,6 +70,19 @@ export default {
   ],
   body: `A successful purchase produces a receipt. The customer empties the cart and the receipt changes. The receipt field was final. What exactly did final protect?
 
+## A receipt must remember yesterday
+
+At checkout you buy two teas. The cashier hands you a printed receipt and clears the cart. A live view of the cart would now show an empty order. A receipt needs to remember the entries at the time you paid.
+
+~~~unpack
+List<Line> paid = List.copyOf(cart);
+List<Line>|Type|An ordered group of purchase lines. One line might describe two cups of tea.
+paid|Snapshot|We want this list to keep showing the paid items when tomorrow’s cart changes.
+List.copyOf(cart)|Static method|Take the current entries into an unmodifiable list. Later additions and removals in the source cart do not change its membership.
+~~~
+
+There is a second trap. If a line itself lets somebody change its quantity, the snapshot can still show that edited quantity. The copy contains the same line objects. Make the lines immutable too, or copy their changing data into separate receipt values.
+
 ## Trace every path into the object
 
 A final reference cannot be reassigned after initialization. It can still point at a mutable list. If the caller retains that list, even a private field can change indirectly. Copy mutable inputs when accepting them and avoid handing mutable internals back out.
@@ -106,13 +119,19 @@ public class ReceiptCopy {
 Tea
 ~~~
 
-The view follows the cart to zero entries. The snapshot retains one Line. The line contains an immutable String and an int. That is why copying just the list is sufficient here. With mutable line objects, map each to an immutable value first.
+Pause just before \`cart.clear()\`. The cart, view and receipt each show one line. That line represents **two cups**, so size and quantity are already different.
+
+- \`view.size()\` reads through the view into the original cart. The cart is now empty, so the result is 0.
+- \`paid.lines().size()\` reads the copy made during receipt creation. It still has one entry.
+- \`paid.lines().get(0).item()\` follows that entry to its product name, Tea. Replace \`item()\` with \`count()\` to see the number of cups.
+
+A line contains only an immutable String and a whole number. If a line held a mutable list of extras, we would need to protect that list too. Follow references until you reach values that cannot change.
 
 > Final se list ka reference fix hua. Cart clear karne par receipt bhi badal jaaye to check karo ki dono jagah ek hi list to nahi pakdi hui hai.
 
 ## Debug an accidental back door
 
-Replace List.copyOf with Collections.unmodifiableList. The final get now fails after clear. Break at construction and inspect who owns the backing list. Restore the snapshot and test both mutation paths, changing the original input and attempting to change the returned value.
+Replace List.copyOf() with Collections.unmodifiableList(). The final get now fails after clear. Break at construction and inspect who owns the backing list. Restore the snapshot and test both mutation paths, changing the original input and attempting to change the returned value.
 
 For arrays, copy at construction and on access. For a builder, validate and snapshot in build so later builder edits cannot reach previous results. Prevent subclasses from overriding accessors to expose surprising mutable behavior.`,
 };

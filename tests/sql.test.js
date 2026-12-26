@@ -62,3 +62,44 @@ test("PostgreSQL examples produce the expected results on the downloadable datas
     ),
   );
 });
+
+test("The reader's worked queries give the row counts and balances in the text", async (t) => {
+  const { chapters } = await import("../src/features/learn/course.js");
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(
+    await readFile(new URL("../public/practice.sql", import.meta.url), "utf8"),
+  );
+  const queries = (id) =>
+    [
+      ...chapters
+        .find((l) => l.id === id)
+        .body.matchAll(/^~~~sql\n([\s\S]*?)\n~~~$/gm),
+    ].map((match) => match[1]);
+  const lastQuery = async (id) => (await db.query(queries(id).at(-1))).rows;
+  assert.deepEqual(await lastQuery("joins"), [
+    { order_id: 1, total: 200, qty: 3 },
+  ]);
+  assert.deepEqual(
+    (await lastQuery("reports")).map((r) => r.balance),
+    [100, 80],
+  );
+  assert.deepEqual(await lastQuery("indexes"), [{ copies: 0 }]);
+  assert.deepEqual(await lastQuery("indexes"), []);
+  const [schema, counts, index] = queries("tables");
+  await db.exec(schema);
+  await db.exec(index);
+  await db.exec(
+    "INSERT INTO member VALUES (3,'Asha'); INSERT INTO loan VALUES(101,3,42,'2026-01-01',NULL);",
+  );
+  await assert.rejects(
+    db.query("INSERT INTO loan VALUES(102,3,42,'2026-01-02',NULL)"),
+    { code: "23505" },
+  );
+  await db.exec(
+    "UPDATE loan SET returned_on='2026-01-02' WHERE id=101; INSERT INTO loan VALUES(102,3,42,'2026-01-03',NULL),(103,3,43,'2026-01-03',NULL);",
+  );
+  assert.deepEqual((await db.query(counts)).rows, [
+    { loans: 3, returned: 1, active: 2 },
+  ]);
+});

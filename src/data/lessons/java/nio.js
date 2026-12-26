@@ -59,6 +59,23 @@ export default {
   ],
   body: `A file reader reports that it loaded three bytes. Your parser starts at the fourth slot and reads zeros. The bytes are there. The cursor still points to the next write position.
 
+## Why reading starts in the wrong place
+
+Write A, B and C into an eight-slot buffer, one byte each. The cursor moves forward after every write. It now points to slot 3, the first empty slot. Calling \`data.get()\` right there would read the wrong part of the buffer.
+
+~~~unpack
+ByteBuffer data = ByteBuffer.allocate(8);
+ByteBuffer|Class|A block of bytes with a position for the next operation and a limit marking where to stop.
+data|Variable|The same object will first receive bytes and then supply them to the reader.
+ByteBuffer.allocate(8)|Static method|Create space for eight bytes. Position starts at zero and the initial limit is eight.
+~~~
+
+~~~sequence
+Write ABC|Position 3|The bytes are in slots 0, 1 and 2. We want to read those three slots from the beginning.
+flip()|Limit 3|data.flip() moves the old position into the limit and sets position to zero. data.get() now reads A.
+compact()|Keep BC|After reading A, data.compact() moves unread B and C to the front. Position becomes 2 so you can append D safely.
+~~~
+
 ## Draw three numbers
 
 Capacity is the total number of slots. Position is the next index to access. Limit is the first index outside the current operation’s range. A fresh buffer of capacity eight has position zero and limit eight. Writing three bytes advances position to three.
@@ -96,7 +113,17 @@ A
 BCD
 ~~~
 
-Flip sets limit to the old position and position to zero. Reading A leaves B and C. Compact moves those unread bytes to the front and puts the cursor just after them. We append D and flip again to read BCD.
+Track the cursor separately from the bytes. The two printed threes describe different things.
+
+| Operation | Position | Limit | Meaning |
+| --- | --- | --- | --- |
+| Write ABC | 3 | 8 | The next write goes into slot 3 |
+| \`data.flip()\` | 0 | 3 | There are three readable bytes |
+| \`data.get()\` | 1 | 3 | We consumed A |
+| \`data.compact()\` | 2 | 8 | B and C moved to slots 0 and 1 |
+| Write D and flip | 0 | 3 | We can read BCD |
+
+If you used \`clear()\` after reading A, the next write would start at zero and you would lose track of B and C. When a network message is split across reads, those two bytes might be the start of the next message. Preserve them.
 
 > Buffer mein likhte waqt position aage gayi. Padhne se pehle flip karo, taaki position shuru par aaye aur limit likhe hue data tak rahe.
 

@@ -51,6 +51,18 @@ export default {
   ],
   body: `Start without Spring. A librarian needs a catalog to look up books. Someone must create the catalog, give it to the librarian, and decide how long to keep both objects. Spring takes responsibility for this wiring.
 
+## Who creates the catalog?
+
+A caller asks for a shelf label for book 7. We want the text “7 — Dune”. The library knows the label format. A catalog knows the title. If the library built a database connection inside every lookup, even checking the dash in a label would need a database.
+
+~~~sequence
+Startup|Catalog|Create one object that can answer a title lookup. In a test we can make it always say Dune.
+Construction|Library|Give that catalog to the Library constructor. The class keeps the reference so it can use the catalog later.
+Request|7 — Dune|library.label(7) asks the supplied catalog for the title, then formats the label. Construction finished before the request arrived.
+~~~
+
+Spring’s container is the part of Spring that creates and connects objects it manages. Such an object is called a **bean**. Giving an object the collaborator it needs is **dependency injection**. We can understand both ideas by doing that wiring ourselves first.
+
 ## Build the dependency by hand
 
 ~~~java
@@ -104,11 +116,27 @@ Ready|Requests|The initialized application can now handle requests. A singleton 
 
 Boot bundles common dependencies as starters. Auto-configuration checks conditions such as which classes are present and whether you already supplied a bean. When startup fails, read the first useful cause and identify the required type. No candidate usually means scanning, profile or registration. Two candidates mean the choice must be explicit.
 
-## Avoid a subtle shared-state bug
+## When the second student gets the first student’s book
 
-A singleton means one instance for that bean definition in a container. Imagine a service stores \`currentUserId\` in a field. Request A sets it, request B sets it, and A reads B’s ID. The container can create the correct object while your design still leaks data. Use method arguments and local variables for per-request state.
+An ordinary Spring singleton gives you one instance for a bean definition in that application context. Two requests can enter the same instance at the same time. Suppose we add a field called \`currentBookId\` to Library so that a helper can read it later.
 
-> Spring ne object bana diya. Thread safety ab bhi tumhari responsibility hai.
+| Time | Request A | Request B | Field in Library |
+| --- | --- | --- | --- |
+| 1 | Stores 7 | | 7 |
+| 2 | Pauses | Stores 12 | 12 |
+| 3 | Reads the field to print a label | | 12 |
 
-**Exercise.** Supply a catalog that throws for an unknown ID. Test Library with this fake, then replace it with one returning a title. Explain why neither test needs Spring. Next, write a separate context test to verify real wiring.`,
+A gets a label for 12. The catalog was correct. The service asked it the wrong question. Pass the ID as an argument as we did in \`label(long id)\`. Each call keeps its own ID. You still need to ensure that any state inside the shared catalog is safe for concurrent use.
+
+You can test the label without starting Spring. Place these lines in a method in the same package as the example.
+
+~~~java
+Library library = new Library(id -> {
+    if (id == 7) return "Dune";
+    throw new IllegalArgumentException("Unknown book");
+});
+System.out.println(library.label(7));
+~~~
+
+The successful lookup prints “7 — Dune”. Calling \`library.label(12)\` now reports “Unknown book”. These two calls check your Java behaviour. A separate Spring test should start the context to check that it can actually find and inject the real Catalog bean.`,
 };

@@ -37,6 +37,18 @@ export default {
   ],
   body: `The principal asks for the number of loans for every student, including students who have never borrowed anything. Before typing SQL, say which rows must survive. The answer is every student. That sentence chooses the left side of the join.
 
+## Where did the student with zero loans go?
+
+Start with two lists. The student list has IDs 1 and 2. The loan list has loan 1 and loan 2, both belonging to student 1. Write the student on the left and a matching loan on the right. Leave space for anyone with no match.
+
+~~~sequence
+Student 1|Two matches|Write (1, loan 1) and (1, loan 2). The same student appears twice because the rows describe two matches.
+Student 2|One blank|A LEFT JOIN keeps (2, NULL). SQL uses NULL for the missing columns on the loan side. An INNER JOIN would omit this student.
+Count loans|1 → 2, 2 → 0|COUNT(loan.id) skips the missing ID. COUNT(*) counts the row itself and incorrectly reports one loan for student 2.
+~~~
+
+When debugging a report, remove the counting step for a moment. Inspect those three rows first. If somebody is already missing there, changing the count function cannot bring them back.
+
 ## Work with four small rows
 
 The downloadable dataset has students 1 and 2. There are two loans, both for student 1. An inner join produces two matched rows. A left join also preserves student 2 and supplies NULL for columns from the missing loan.
@@ -77,13 +89,28 @@ Think of FROM and JOIN making rows, WHERE removing individual rows, GROUP BY mak
 
 To keep only customers with three or more paid orders, add \`HAVING COUNT(o.id) >= 3\`. The count is available only after grouping.
 
-## Spot accidental multiplication
+## How two payments become six rows
 
-An order has two payments of 100 and three lines. Joining both child tables directly gives six rows. Summing the repeated payments produces 600. SUM(DISTINCT amount) produces 100 because both real payments happen to have the same value. The correct answer is 200.
+Order 1 has two payments of 100 each and three order lines. Joining payments and lines by order ID gives each payment a match with **each** line. Write down the combinations before choosing an aggregate.
 
-Group each child by order ID first, then join summaries with one row per order. If you only need to know whether a match exists, use EXISTS to avoid creating a row for every matching child.
+| Payment | Lines matched | Contribution to a naive sum |
+| --- | --- | --- |
+| First 100 | A, B, C | 300 |
+| Second 100 | A, B, C | 300 |
 
-> Galat total ka reason aksar SUM nahi hota. Pehle join ke baad wali rows paper pe likho.
+The joined sum is 600. \`SUM(DISTINCT amount)\` would give 100 because both legitimate payments have the same amount. The correct total is 200. First calculate one result per order on each side.
 
-Try predicting the row count before each join. This habit catches a large class of reporting bugs before you ever inspect a query plan.`,
+~~~sql
+WITH paid AS (
+  SELECT order_id, SUM(amount) AS total
+  FROM payments GROUP BY order_id
+), items AS (
+  SELECT order_id, COUNT(*) AS qty
+  FROM lines GROUP BY order_id
+)
+SELECT paid.order_id, paid.total, items.qty
+FROM paid JOIN items USING (order_id);
+~~~
+
+On the practice data this produces one row, order 1 with total 200 and quantity 3. If the business also needs unpaid orders, start from orders and left join these summaries. When you only need to know whether an order has any payment, \`EXISTS\` can answer that without multiplying rows.`,
 };

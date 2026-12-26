@@ -10,7 +10,7 @@ export default {
       section: "Iterator & ListIterator",
       title: "How does legacy Enumeration differ from Iterator?",
       answer:
-        "Enumeration uses hasMoreElements and nextElement. Iterator uses hasNext and next, with optional remove and forEachRemaining.",
+        "Older Java APIs may return an Enumeration. Check it with hasMoreElements() and read with nextElement(). An Iterator uses hasNext() and next() and also offers forEachRemaining(). Some iterators support remove() too.",
       followUp: "Is one inherently faster?",
       reply:
         "No. Representation and workload matter. Choose the supported contract before benchmarking.",
@@ -18,9 +18,9 @@ export default {
     {
       id: "iteration-1",
       section: "Iterator & ListIterator",
-      title: "Why can remove throw IllegalStateException?",
+      title: "Why can it.remove() throw IllegalStateException?",
       answer:
-        "You need a successful next before remove. A second remove for the same returned item is invalid.",
+        "First call it.next() to choose an entry. Calling it.remove() twice for the same returned item is invalid.",
       followUp: "What if removal is unsupported altogether?",
       reply:
         "An iterator such as a snapshot iterator can throw UnsupportedOperationException.",
@@ -30,8 +30,8 @@ export default {
       section: "Iterator & ListIterator",
       title: "Is changing an existing value a structural change?",
       answer:
-        "Replacing an ArrayList slot with set usually leaves the traversal structure intact. Inserting or deleting changes it.",
-      followUp: "Is set automatically safe across threads?",
+        "Replacing an ArrayList slot with list.set(index, value) usually leaves the traversal structure intact. Inserting or deleting changes it.",
+      followUp: "Is list.set(index, value) automatically safe across threads?",
       reply:
         "No. Modification counting does not provide visibility or synchronization.",
     },
@@ -40,7 +40,7 @@ export default {
       section: "Iterator & ListIterator",
       title: "How can I walk a list backwards without indexes?",
       answer:
-        "Start listIterator(list.size()) and call previous while hasPrevious is true. Starting at the end avoids an initial next loop.",
+        "Ask the list for a cursor at the end with list.listIterator(list.size()). While cursor.hasPrevious() is true, call cursor.previous() to move left and read the element you just crossed.",
       followUp: "Why is that useful on LinkedList?",
       reply:
         "It walks one link per step rather than searching from an end each time.",
@@ -64,7 +64,20 @@ export default {
     ["next()", "The cursor can cross the first element."],
     ["previous()", "The basic Iterator interface has no previous method."],
   ],
-  body: `An import contains three expired rows in a row. A loop deletes the first and third but leaves the second behind. Start by tracing where the next read will happen.
+  body: `An import contains two expired rows followed by a good row. A loop deletes the first bad row but leaves the second behind. Start by tracing where the next read will happen.
+
+## Watch two bad rows move
+
+Start with \`[x, x, ok]\`. Remove index 0. The second x moves into index 0. If your loop now advances to index 1, it reads “ok” and leaves a bad row behind. Draw the positions again after every removal.
+
+~~~unpack
+Iterator<String> it = rows.iterator();
+Iterator<String>|Interface|A cursor that visits one String at a time. It can keep track of the next entry even when it removes the current one.
+it|Variable|Use the same cursor for checking, reading and removing.
+rows.iterator()|Method call|Ask this list for a cursor positioned before the first entry.
+~~~
+
+Call \`it.hasNext()\` to check, then \`it.next()\` to read the first x. For a modifiable ArrayList, \`it.remove()\` deletes that entry and adjusts the cursor. The next read finds the second x. Calling \`it.remove()\` again before another read would throw \`IllegalStateException\`.
 
 ## Follow the cursor
 
@@ -99,7 +112,17 @@ ok
 [header, ok]
 ~~~
 
-The first removal leaves the second x ready to read. After the second removal only ok survives. A ListIterator knows the gap before ok, so it can insert a header. A general Set iterator has no comparable positional contract.
+On the first pass, \`it.next()\` returns x and \`it.remove()\` deletes that same x. The next call to \`it.next()\` sees the second x. After removing it, only ok remains. This is why the first line contains one item inside brackets.
+
+The next part starts a fresh ListIterator just before ok. Calling \`edit.add("header")\` inserts header before the cursor. Follow the gap on paper.
+
+~~~sequence
+Start|• ok|The dot represents the cursor. The next element would be ok.
+Insert|header • ok|header is now behind the cursor. The next element is still ok.
+Read|header ok •|edit.next() returns ok and moves the cursor forward. The list itself still has both elements.
+~~~
+
+Try \`edit.previous()\` immediately after adding the header. You will cross the new element in the opposite direction and get “header”. That is a useful check when editing a list around a cursor.
 
 > Pehla x hata to doosra x usi jagah aa gaya. Index bhi aage badha diya to doosra x check hi nahi hoga.
 

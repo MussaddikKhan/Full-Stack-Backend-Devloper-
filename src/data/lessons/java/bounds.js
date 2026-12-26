@@ -70,10 +70,23 @@ export default {
     "What can the compiler call because of the Comparable bound?",
     1,
     ["A no-argument constructor", "The bound promises no constructor."],
-    ["compareTo", "The bound guarantees a compatible comparison."],
+    ["compareTo()", "The bound guarantees a compatible comparison."],
     ["An arbitrary domain method", "Only members of the bounds are available."],
   ],
-  body: `A method should accept any type whose values can be compared with one another. An unconstrained T provides no compareTo. Casting every input moves a simple compiler check into production.
+  body: `A method should accept any type whose values can be compared with one another. An unconstrained T provides no compareTo(). Casting every input moves a simple compiler check into production.
+
+## What permission does a type give us?
+
+Write a method that returns the smaller of two values. With 8 and 3 you want 3. With “SQL” and “Java” you want the one that comes first alphabetically. An unknown type called \`T\` might also be a photo. How would Java know which photo is smaller?
+
+~~~unpack
+<T extends Comparable<? super T>>
+T|Type parameter|Give a name to the type chosen for this call. If both inputs are Integer values, T can stand for Integer.
+extends Comparable|Bound|Require a type that offers compareTo(). We now have a way to order its values.
+<? super T>|Accepted comparison|The comparison can accept T itself or a parent type. An employee can use a comparison it inherited for all people.
+~~~
+
+Inside the method, \`a.compareTo(b)\` returns a negative number when a comes first, zero for a tie and a positive number when b comes first. That is enough to choose one of the original inputs. No conversion to a number or a String is needed.
 
 ## Read a bound as a promise
 
@@ -99,13 +112,17 @@ public class Smaller {
 Java
 ~~~
 
-The first call boxes the numbers and infers Integer. The second uses String’s natural lexicographic order. Mixing an Integer and a String fails compilation because the method needs a coherent comparison rule.
+For \`smaller(8, 3)\` Java converts the numbers to Integer objects. Comparing 8 with 3 gives a positive result. The condition \`a.compareTo(b) <= 0\` is false, so the expression chooses b, the number 3.
 
-> Compiler ko har possible T ke liye method sahi chahiye. Bound lagane se usko guarantee milti hai ki compareTo available hai.
+For \`smaller("SQL", "Java")\` the comparison starts with S and J. S comes later, so the method chooses the second value again. Change the arguments to \`"Java"\` and \`"JavaScript"\`. The shorter matching prefix comes first, so this time it chooses a.
+
+The same method works because each type supplies its own comparison. Mixing \`8\` and \`"3"\` gives no common comparison rule. Decide whether these inputs are numbers or labels first.
+
+> Compiler ko har possible T ke liye method sahi chahiye. Bound lagane se usko guarantee milti hai ki compareTo() available hai.
 
 ## Inspect a compiler-generated bridge
 
 Erasure replaces an unbounded parameter with Object and a bounded one with its first bound in ordinary method descriptors. When a class implements Comparable of itself, the compiler may add a synthetic bridge accepting Object and forwarding to the typed method. That preserves overriding after erasure.
 
-Run \`javap -p -c java.lang.Integer\` and compare its compareTo methods. Look for the argument cast in the bridge. A raw Comparable call with incompatible data can fail there. Fix the raw declaration at its origin.`,
+Run \`javap -p -c java.lang.Integer\` and compare its compareTo() methods. Look for the argument cast in the bridge. A raw Comparable call with incompatible data can fail there. Fix the raw declaration at its origin.`,
 };

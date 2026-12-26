@@ -40,6 +40,18 @@ export default {
   ],
   body: `A login establishes who you are. It does not give you access to every wallet. Consider a valid user with account 7 requesting the URL for account 8. The request looks legitimate to a system that checks only the token.
 
+## A valid pass at the wrong door
+
+Suppose Asha signs in successfully and opens her own wallet at \`/wallets/7\`. Now she follows a link to \`/wallets/8\`. Her identity has not changed. The resource she wants has. A security check that asks only “is she signed in?” gives the same answer to both requests.
+
+~~~sequence
+Identity|Asha|The server verifies the login evidence. A user ID typed into the request body would be just a claim.
+Resource|Wallet 8|Look up this particular wallet under the user’s allowed accounts. Asha is allowed to read wallet 7 only.
+Decision|Deny|Send no balance or owner details. Apply the same decision even when a caller skips the user interface and sends HTTP directly.
+~~~
+
+Turn this into a regression test with two real test accounts. Sign in as Asha, confirm her own request succeeds, then change only the wallet ID. Check both the status and the response body. A denial with a balance in the error details is still a privacy bug.
+
 ## Make two decisions
 
 **Authentication** establishes identity. **Authorization** decides whether that identity can perform an action on a particular resource. A signature on a token protects integrity under the configured verification rules. An ordinary signed JWT payload can still be read by its holder. Do not put passwords or sensitive balances there.
@@ -69,14 +81,20 @@ Role checks alone can be too broad. Many users share ROLE_CUSTOMER. That does no
 
 Cookies can be sent automatically by a browser. A malicious cross-site action might exploit that fact, so protect state-changing cookie-authenticated requests against CSRF. CORS primarily determines which origins can read responses through browser scripts. It does not authorize a wallet operation. An API client outside the browser still needs the same permission checks.
 
-## Prove the behavior
+## Diagnose a request that succeeds when it should fail
 
-1. Use plain JUnit with a fake repository for the ownership rule.
-2. Use a web slice with the relevant security configuration for unauthenticated, authorized and wrong-owner requests.
-3. Test actual authentication integration, including invalid issuer, expiry and audience. A mocked principal bypasses those checks.
-4. Run a database test with users A and B. Check that the returned payload never contains B’s amount for A.
+Asha can read wallet 7. Kabir owns wallet 8. If Asha receives wallet 8’s balance, first check which identity the service saw and which account the query selected. A signature check can succeed in this failure. It only proves the login evidence passed that check.
 
-> Token sahi hai matlab aadmi kaun hai pata chal gaya. Abhi bhi check karna hai ki locker usi ka hai ya nahi.
+Run a small set of requests against the same protected route.
 
-When describing this in an interview, say which checks were actually wired into your code. Knowing what should be validated is a useful design answer even if your current demo implements only part of it.`,
+| Request | Expected result | What it tests |
+| --- | --- | --- |
+| No login | 401 for this API | The route requires authentication |
+| Asha asks for 7 | 200 with her balance | A permitted owner can read |
+| Asha asks for 8 | Denial without Kabir’s data | The check applies to this particular wallet |
+| Expired credentials | 401 | The original login evidence is validated |
+
+A resource policy may use 403 for denial or 404 to avoid disclosing whether a private wallet exists. Pick one policy and verify the body too. A denial containing Kabir’s balance is still a leak.
+
+A plain JUnit test with a fake repository can exercise the ownership rule. A web test with a simulated user checks routing and access rules. To check signatures, issuer, intended audience and expiry, include the real authentication integration. Finally run the two-account case with stored records to catch a query that forgot to filter by owner.`,
 };

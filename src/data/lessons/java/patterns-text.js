@@ -10,20 +10,20 @@ export default {
       section: "Regex & StringBuilder",
       title: "How do I join names without a trailing comma?",
       answer:
-        "Use String.join for an existing collection or StringJoiner with a delimiter, prefix and suffix when accumulating values.",
+        "Use String.join() for an existing collection or StringJoiner with a delimiter, prefix and suffix when accumulating values.",
       followUp: "What if no values arrive?",
       reply:
-        "StringJoiner uses the prefix and suffix unless setEmptyValue specifies an alternative.",
+        "StringJoiner uses the prefix and suffix unless setEmptyValue() specifies an alternative.",
     },
     {
       id: "patterns-text-1",
       section: "Regex & StringBuilder",
-      title: "What is the difference between replace and replaceAll?",
+      title: "What is the difference between replace and replaceAll()?",
       answer:
-        "String.replace with character sequences replaces literal matches. replaceAll interprets the pattern as regex and the replacement can contain group references.",
+        "String.replace with character sequences replaces literal matches. replaceAll() interprets the pattern as regex and the replacement can contain group references.",
       followUp: "What if my replacement contains a literal dollar sign?",
       reply:
-        "Use Matcher.quoteReplacement for literal replacement text with a regex.",
+        "Use Matcher.quoteReplacement() for literal replacement text with a regex.",
     },
     {
       id: "patterns-text-2",
@@ -63,6 +63,19 @@ export default {
   ],
   body: `A log record contains a code, a city and an optional remark separated by dots. One input ends with a dot. The final empty field disappears and a later array read fails.
 
+## The missing last column
+
+Read \`A.Pune.\` one field at a time. The code is A. The city is Pune. The remark is empty. That last dot matters. Without it we cannot tell whether the sender supplied the third field at all.
+
+~~~unpack
+String[] parts = raw.split(Pattern.quote("."), -1);
+raw.split|Method|Ask the original String for an array of fields. This method expects a search pattern as its separator.
+Pattern.quote(".")|Nested call|A dot normally matches almost any character in a regular expression. Quoting it makes the dot stand for itself.
+-1|Limit argument|A negative limit keeps the empty fields at the end. Without this argument, the final empty remark would disappear.
+~~~
+
+Read the expression from the inside out. Java first prepares a literal dot pattern, then uses that pattern to separate the fields. Print each field between brackets. \`[A][Pune][]\` makes the missing text visible.
+
 ## Decide whether a separator is literal
 
 String.split accepts a regular expression. A dot matches nearly any single character in regex syntax. Pattern.quote turns a literal delimiter into a safe regex. The one-argument split drops trailing empty values. A negative limit preserves them.
@@ -93,7 +106,15 @@ public class ParseLog {
 A/Pune/
 ~~~
 
-The three fields are A, Pune and an empty string. Each append changes the same builder. The final println asks for its current text. The replace call treats the dot literally and returns a different String.
+The array has length 3. In the loop, \`result.append('[')\` writes an opening bracket and returns the same builder. Each next call adds to the existing text.
+
+| Field | Text after this pass |
+| --- | --- |
+| A | \`[A]\` |
+| Pune | \`[A][Pune]\` |
+| Empty text | \`[A][Pune][]\` |
+
+Finally \`raw.replace(".", "/")\` operates on the original String. This method treats the dot as a literal and returns a new String. The trailing slash tells us the last separator survived.
 
 ## Debug a missing field
 

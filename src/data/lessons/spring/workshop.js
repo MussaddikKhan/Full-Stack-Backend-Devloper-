@@ -40,6 +40,18 @@ export default {
   ],
   body: `You have seen two students reach for the last book in Java. Now let two HTTP requests reach the same database row. This local project includes the controller, validation, transaction, JPA mappings, H2 database and four tests. You can read every step below before installing anything.
 
+## Predict the result before starting Spring
+
+The lab starts with exactly one copy numbered 42. You can check the whole request flow with three attempts. Each attempt tests a different boundary. Leave the same application running across all three.
+
+~~~sequence
+Asha|201 Created|A valid name reaches the service. One database row changes from available to unavailable and the loan receives an ID.
+Kabir|409 Conflict|The same copy is already out. The update affects zero rows. The service cannot issue another loan.
+Blank name|400 Bad Request|The controller validates the incoming data before the service checks availability. An invalid request should never reach the claim step.
+~~~
+
+If Kabir also gets 201, first check whether you restarted the application or used another copy number. The lab recreates its temporary database on startup. Reproducing a bug requires the same starting state as well as the same code.
+
 ## Get one request working
 
 Download the lab at the top of this page and unzip it. Open the folder containing pom.xml. You need a JDK 17 or 21 and Maven 3.9. The first run downloads dependencies. The app binds to your own machine and uses a temporary database, so you do not need a database account.
@@ -88,9 +100,17 @@ The rollback test deliberately passes a null borrower directly to the service, b
 
 > Pehle test ka naam padho aur expected result likho. Phir method kholo. Code ki har line ko ek expectation se jodo.
 
-## Make it your own
+## Read a failing test like a bug report
 
-Add a read endpoint that returns only copy ID and availability. Test it before and after borrowing, and handle an unknown ID. Then make one improvement: distinguish missing copies from conflicts, or implement a transactional return. Show the failing test before the fix and the passing result afterwards.
+Suppose the second borrower unexpectedly receives 201. There are three claims to check. Did both calls use copy 42? How many claims changed a row? How many Loan rows were committed? Look at the **combination** of those answers.
 
-The project uses H2 and simplified errors. It does not authenticate users, persist data across restarts or guarantee duplicate-safe request replay. Demonstrate exactly what you changed. A credible interview answer can begin “I extended a guided local project and verified this behavior with these tests.”`,
+| Observation | Where to look next |
+| --- | --- |
+| Both borrowers get success, one loan stored | Check response mapping and error handling |
+| Two loans stored for one copy | Check that the update tests availability and that the service refuses a zero-row claim |
+| No loan stored and the copy stays unavailable | Check whether both writes ran inside the same transaction |
+
+A small extension is a read endpoint for copy availability. Decide what it returns before you write it. On a fresh start it should say available for 42. After a successful loan it should say unavailable. A missing ID should have a separate response. Test all three states so “unknown copy” cannot silently become “already taken”.
+
+This lab uses H2, resets on restart and accepts a dummy borrower label. Authentication and duplicate-request handling are separate extensions. In an interview, show the exact test you ran and explain what state it proved. That gives you a concrete answer if someone asks how you know the race was fixed.`,
 };

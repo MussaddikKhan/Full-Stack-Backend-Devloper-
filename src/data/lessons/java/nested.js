@@ -53,6 +53,19 @@ export default {
   ],
   body: `A shopping cart calculates tax and prints receipts. A receipt needs the cart’s owner. A tax formula only needs numbers. Placing both types inside Cart does not mean both need a live cart.
 
+## Which customer belongs on this receipt?
+
+Suppose Ana and Ravi each have a shopping cart. Both carts use exactly the same receipt code. When it prints a customer name, how does that code know whose name to read?
+
+~~~unpack
+Receipt receipt = cart.new Receipt();
+Receipt|Inner class|This example declares Receipt inside CartTypes without static. An instance belongs to an enclosing cart.
+cart|Enclosing object|The cart on the left supplies the particular customer. If it belongs to Ana, this receipt can read Ana’s name.
+.new Receipt()|Creation|Build a receipt linked to that cart. A receipt created through Ravi’s cart would use Ravi’s details.
+~~~
+
+A tax formula taking just a price has no reason to remember Ana’s cart. A static nested class can keep that helper near the checkout code without linking every instance to a customer.
+
 ## Decide whether an instance is needed
 
 A static nested class works without an enclosing instance. A non-static member class is an inner class associated with an enclosing instance. A local class is declared inside a block. An anonymous class defines an unnamed implementation at the point where you create it.
@@ -86,7 +99,11 @@ Ana
 50
 ~~~
 
-The first helper reads the enclosing cart’s private state. The second can be used from static main without an enclosing cart. If a global event registry stores Receipt for years, it can keep the cart alive. Store a detached value when a long lifetime is intended.
+\`receipt.text()\` appears to read an unknown variable named \`owner\`. Look at the enclosing class. The expression \`cart.new Receipt()\` linked the receipt to the cart created for Ana. That is how the method reaches Ana without receiving a name parameter.
+
+\`Tax.amount(500)\` gets everything it needs from the argument. The method divides by ten and returns 50. It works even if we remove the cart and receipt lines from \`main()\`.
+
+Keeping every inner Receipt in a permanent history could keep each enclosing cart alive. If the history only needs a customer label, copy that value into an independent receipt record when the order is placed.
 
 ## Debug visibility across packages
 

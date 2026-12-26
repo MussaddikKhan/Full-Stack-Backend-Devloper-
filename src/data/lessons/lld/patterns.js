@@ -40,6 +40,19 @@ export default {
   ],
   body: `Imagine a checkout that has grown for two years. It calculates fees, chooses a provider, converts currencies, sends receipts and writes logs. Every new payment type forces edits in five branches. A useful refactor starts by identifying what changes independently.
 
+## Change one rule and follow the consequences
+
+Your store charges a flat ₹20 delivery fee. Tomorrow members get free delivery. Both groups still use the same checkout and payment provider. The part that varies is the calculation, so give the checkout a way to ask for a fee.
+
+~~~unpack
+long extra = policy.fee(1000);
+long extra|Result|Keep the fee in the same money unit as the order. Here the example uses whole rupees.
+policy|Collaborator|An object supplied to the checkout. A standard policy can return 20 while the member policy returns 0.
+.fee(1000)|Method call|Give the policy the basket amount. The rest of checkout adds the answer without needing to know the formula.
+~~~
+
+The totals are ₹1,020 and ₹1,000. We just used the **Strategy** pattern. A caller can change a calculation by supplying a different implementation of one interface. If every customer always pays the same fee, a plain method may be enough.
+
 ## Isolate the calculation
 
 ~~~java
@@ -83,9 +96,17 @@ For validated non-negative amounts, \`new Checkout(n -> 20)\` always charges 20 
 
 Imagine a provider reports a rate as units of A per B when we require B per A. The adapter validates that the rate is positive and inverts it with a chosen precision. A measuring decorator records how long that translation and remote call took. Reversing their positions can change what is measured.
 
-## Defend a choice
+## Which change belongs to which class?
 
-An interviewer may ask why you did not use a pattern. Say which future change would justify it. Two fixed states can fit an enum. A dozen states with different permissions and calculations may justify State objects. Both answers need a test for illegal transitions.
+A new provider charges in paise while our checkout works in rupees. Another request adds a festival discount. A third asks us to send receipts by SMS. Treating all three as “add a design pattern” hides three different reasons to change.
+
+| Change | Where to put it | One test that would catch a mistake |
+| --- | --- | --- |
+| Provider expects paise | Adapter translating our call to its API | ₹100 reaches the provider as 10,000 paise |
+| Festival pricing | Fee strategy chosen for this order | The existing customer price outside the festival stays the same |
+| Optional SMS receipt | A notification step after confirmed payment | A failed SMS never charges the customer again |
+
+An interviewer might ask why order states are still an enum. With just NEW and PAID, one guarded transition can be easy to read and test. If every state grows its own permitted actions, pricing and transitions, separate State objects may help. Either design must reject a second payment on an already paid order.
 
 > Pattern ka naam last mein bolo. Pehle dikhao ki naya requirement aane par kaunsa code change hoga aur kaunsa stable rahega.`,
 };

@@ -42,10 +42,10 @@ export default {
       section: "Arrays & varargs",
       title: "How do I compare two arrays by contents?",
       answer:
-        "Use Arrays.equals for a flat array and Arrays.deepEquals for an array of rows. Ordinary array equals compares identity.",
+        "Use Arrays.equals for a flat array and Arrays.deepEquals() for an array of rows. Ordinary array equals compares identity.",
       followUp: "What about hashing nested arrays?",
       reply:
-        "Use the matching deepHashCode when deep equality defines your key.",
+        "Use the matching deepHashCode() when deep equality defines your key.",
     },
     {
       id: "arrays-4",
@@ -66,9 +66,26 @@ export default {
   ],
   body: `You copy exam scores before a correction. A change to the new copy also changes last week’s report. Draw a separate box for every array created and an arrow for every reference.
 
+## A copy with a shared first row
+
+Draw two sheets of paper. On the first, write the locations of two score sheets, one holding 3 and 5, the other holding 7. Copy only the list of locations. You now have two lists pointing to the same two score sheets. Editing a score through either list changes what the other reader sees.
+
+~~~unpack
+int[][] shallow = original.clone();
+int[][]|Array type|Each entry of the outer array refers to another array of whole numbers. The rows may differ in length.
+shallow|New variable|The name gives us access to the copied outer array.
+original.clone()|Method call|Make a new outer array and copy its entries. Here each entry is a reference to a row.
+~~~
+
+~~~sequence
+Before|3, 5|original[0] and shallow[0] refer to the same row. Index 0 means the first position.
+Edit|Write 9|shallow[0][0] = 9 follows the copied reference and changes the first number in that shared row.
+Read again|9, 5|original[0][0] now gives 9. Replacing the whole row in shallow instead would change only its own outer entry.
+~~~
+
 ## Allocate rows and columns
 
-\`new int[3]\` creates three zero-initialized values. Valid positions run from zero through length minus one. An array never grows. Arrays.copyOf returns a different array and fills extra positions with defaults.
+\`new int[3]\` creates three zero-initialized values. Valid positions run from zero through length minus one. An array never grows. Arrays.copyOf() returns a different array and fills extra positions with defaults.
 
 An \`int[][]\` is an array of references to int arrays. Rows can have different lengths. Copying the outer array only copies the references. This is called a shallow copy.
 
@@ -104,7 +121,11 @@ public class ScoreRows {
 14
 ~~~
 
-The first edit hits a shared row. The second copy clones every non-null row in this example. The last call supplies a whole array to a varargs method. Its parameter behaves as an int array inside the method.
+The first 9 proves that both arrays share row zero. By the time we make the independent copy the original is already \`[[9, 5], [7]]\`. Copying at this point cannot bring the old 3 back.
+
+Read \`.map(int[]::clone)\` as “for every row, call its own clone method”. This example has no missing rows. A null row would need a check before calling \`clone()\`. Assigning 1 into the independent copy now leaves the original 9 alone. \`Arrays.deepToString(original)\` shows the nested arrays.
+
+Finally \`original[0]\` contains 9 and 5. The method \`sum(int... scores)\` accepts an array or individual numbers. Its loop adds 9 and 5, so 14 is the last answer. Replace the call with \`sum(9, 5)\`. It produces the same result.
 
 > Outer array copy hua hai, andar ki rows abhi bhi same hain. Debugger mein dono arrays ki pehli row ka object ID compare karo.
 

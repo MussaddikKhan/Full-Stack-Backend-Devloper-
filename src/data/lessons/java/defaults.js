@@ -37,10 +37,10 @@ export default {
     {
       id: "defaults-4",
       section: "Interfaces & abstract classes",
-      title: "Why can’t a default method supply a general toString override?",
+      title: "Why can’t a default method supply a general toString() override?",
       answer:
         "Java disallows a default method override-equivalent to a public Object method. Implement it in the class instead.",
-      followUp: "Can an interface declare an abstract equals signature?",
+      followUp: "Can an interface declare an abstract equals(Object) method?",
       reply:
         "Yes. A matching public Object method does not add a functional method requirement.",
     },
@@ -56,6 +56,19 @@ export default {
     ],
   ],
   body: `Two payment providers supply the same default receipt label. A class implements both. If Java quietly chose one, a small library update could change the displayed provider. Java asks the class to resolve the conflict explicitly.
+
+## Two parents offer the same answer
+
+Imagine \`Card\` and \`Wallet\` both define \`label()\` with a method body. These are default methods. If a class implements both unrelated interfaces, which text should appear on a receipt? The compiler refuses to guess.
+
+~~~unpack
+return Card.super.label();
+return|Keyword|Send the text back to whoever asked for the label.
+Card.super|Selected parent|Inside the implementing class, name the direct parent interface whose default code you want to use.
+.label()|Method call|Run that specific implementation. The parentheses are empty because it needs no input.
+~~~
+
+Write that line inside the class’s own \`label()\` method to choose the card text. The class can also call each parent and combine their labels. That is different from \`Card.currency()\`, which is a static method called directly on the interface.
 
 ## Choose what the abstraction owns
 
@@ -93,7 +106,11 @@ card or wallet
 INR
 ~~~
 
-The caller sees a Card. The Hybrid override resolves both defaults and explicitly calls the two direct parent interfaces. Static currency belongs to Card itself. It is called through the interface name.
+In \`Card provider = new Hybrid()\` the type Card tells the compiler that \`provider.label()\` is a legal call. Hybrid supplies the version that runs. Inside it, \`Card.super.label()\` gives “card” and \`Wallet.super.label()\` gives “wallet”. Joining the two strings explains the first line.
+
+\`Card.currency()\` belongs to the interface itself. Java knows exactly which method to call. Writing \`provider.currency()\` would fail to compile.
+
+Remove the override in Hybrid for one build. The compiler rejects the conflicting defaults even if you delete the print statement. The class must resolve the conflict when it declares what it implements.
 
 > Card aur Wallet dono label de rahe hain. Ab Hybrid ko khud batana padega ki uska label kya hai.
 

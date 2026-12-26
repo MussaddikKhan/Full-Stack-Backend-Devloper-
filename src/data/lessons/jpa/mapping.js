@@ -39,6 +39,18 @@ export default {
   ],
   body: `You create a Book in Java and set its title. The process exits. Where did the book go? An ordinary Java object lives in memory. Persistence is the work of storing its state somewhere that survives the process.
 
+## Follow one book through a restart
+
+Create an object for Dune and put it in a Java list. Exit the application. A new process starts with a new list. To keep the title, we need to store the book somewhere the next process can read it. Here we assume a database whose files survive restarts.
+
+~~~sequence
+Java object|Book 7|The in-memory object has an ID of 7 and the title Dune. Changing its title in plain Java affects that object.
+Stored row|7 · Dune|A mapping connects fields to database columns. The application saves the book and successfully commits the database change.
+New process|Book 7|Look up row 7 again. A newly created Java object can represent the same stored book even though it occupies different memory.
+~~~
+
+That last distinction comes up in interviews. The **database identity** is the ID of the row. Java’s \`==\` checks whether two references point to the very same object. One book can be represented by different objects in different requests.
+
 ## Separate the names
 
 JDBC is the Java API for obtaining database connections, sending SQL and reading results. With JDBC you might select two columns, move the result cursor and manually build a Book object. That explicit control is useful, but the same mapping work repeats across many tables.
@@ -82,9 +94,18 @@ After the context closes the object is detached. Editing a detached object does 
 
 > Entity pe setter chalna aur database mein change commit hona alag events hain.
 
-## Choose what has its own identity
+## Follow the object after the transaction ends
 
-Two book rows can have the same title. A Book therefore has its own ID. An address tied solely to a member might be embedded as columns on the member instead. An entity’s lifecycle and a value’s ownership are design decisions. Pick them before selecting annotations.
+Two copies of Dune can have the same title. Their database IDs give you a way to distinguish the rows. An address that belongs entirely to one member might be stored as a value on that member instead. Ask whether you need to find and update this thing independently before choosing its mapping.
 
-Try drawing the states new, managed, detached and removed. Removing a managed book schedules deletion. Ask what happens if the surrounding transaction rolls back before promising the user that the record is gone.`,
+For the book, keep a timeline of what the persistence context knows. This context is the set of entities the current unit of work is tracking.
+
+| State | What happened to the book? | What follows? |
+| --- | --- | --- |
+| New | You constructed a Book | Changing it only changes a Java object |
+| Managed | The context began tracking it through a load or persist operation | Changes can be written when the context flushes |
+| Detached | The context was cleared or closed | Editing this old reference alone schedules no change |
+| Removed | You asked the context to delete a managed entity | Deletion participates in the transaction |
+
+Suppose the SQL log shows DELETE and a later operation fails. The transaction may roll back. Start a new transaction and look up the book’s ID. If the row is still present, the delete was sent but never committed. That is why a method returning normally and a durable change are separate observations.`,
 };
